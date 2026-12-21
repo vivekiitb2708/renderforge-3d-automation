@@ -10,11 +10,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r requirements-qa.txt
+      - run: python -m pip install -r requirements-qa.txt -r requirements-portal.txt
       - run: python -m unittest discover -s tests -v
       - run: python renderforge.py examples/camera.json --dry-run
       - run: python -m pip install playwright
       - run: python -m playwright install chromium --only-shell
       - run: python -m tests.browser
+      - run: python -m tests.browser_orders
       - run: python batch.py examples/catalogue.json examples/camera.json --out renders/ci --dry-run
       - run: python jewellery.py examples/collection.json examples/lookbook.json --out renders/proofs --dry-run

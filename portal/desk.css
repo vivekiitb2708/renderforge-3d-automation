@@ -1,0 +1,16 @@
+[hidden]{display:none!important}
+main{padding:40px 0 70px}
+h1{font-size:clamp(44px,6vw,78px)}
+nav{flex-wrap:wrap;gap:8px}
+nav button{font-size:15px;padding:10px 12px}
+nav button[aria-pressed=true]{background:#181918;color:white}
+#message{min-height:26px;margin:18px 0;color:#944020;font-weight:600}
+form,article{background:white;border-radius:18px;padding:clamp(16px,3vw,32px);min-width:0}
+article{overflow-wrap:anywhere;align-self:start}
+article p{white-space:pre-wrap}article form{padding:0;margin:16px 0}
+article h3{margin-top:4px}
+button{margin-bottom:5px}article button{margin-right:6px}
+#login{max-width:620px}
+#summary{margin:24px 0}
+#detail{min-width:0}
+label{grid-template-columns:minmax(0,1fr)}

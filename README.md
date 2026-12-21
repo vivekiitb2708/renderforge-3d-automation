@@ -12,9 +12,20 @@ Turn one static GLB into a sequence of equally spaced product photographs. Rende
 
 The preview uses 12 compressed website images at 3 fps to show individual angles. The 96-view preset targets 24 fps over four seconds.
 
+## Local order desk · v0.7
+
+Try the customer and operator workflow on one computer. Submit a sample GLB, save a tracking receipt, revise a quote and follow an approved job through delivery. SQLite stores the orders outside the website. Use test data only.
+
+```sh
+python -m pip install -r requirements-portal.txt
+python orders.py
+```
+
+Open [the local portal](http://127.0.0.1:8765/desk/) after starting the server. See [the walkthrough and limitations](PORTAL.md). The hosted static site continues to use email enquiries.
+
 ## Client website · v0.6
 
-Open [docs/index.html](docs/index.html) in a browser from a downloaded copy of the project. Explore the portfolio, select a package and download a brief or prepare an email draft. Only the visitor can send the email. No uploads, payments, tracking or server-side enquiry storage are included.
+Open [docs/index.html](docs/index.html) in a browser from a downloaded copy of the project. Explore the portfolio, select a package and download a brief or prepare an email draft. Only the visitor can send the email. The static site does not collect uploads, payments or enquiries.
 
 The calculator uses illustrative USD rates of $29 for two proofs, $79 for twelve stills and $149 for a four-second spin with 96 stills. Each price covers one product in one finish. Edit the packages array in [services.js](docs/services.js) before treating these as business rates. Projects without a render-ready GLB require a custom quote.
 
@@ -117,7 +128,7 @@ Use trusted, self-contained static GLB files with visible mesh geometry. The imp
 ## Development
 
 ```sh
-python -m pip install -r requirements-qa.txt
+python -m pip install -r requirements-qa.txt -r requirements-portal.txt
 python -m unittest discover -s tests -v
 python -m pip install playwright
 python -m playwright install chromium --only-shell

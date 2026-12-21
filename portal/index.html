@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RenderForge · Order desk</title>
+<link rel="stylesheet" href="/services.css"><link rel="stylesheet" href="desk.css">
+<script src="desk.js" defer></script>
+</head>
+<body>
+<header class="wrap"><a class="brand" href="/"><i>///</i> RenderForge</a><small>LOCAL ORDER DESK</small></header>
+<main class="wrap">
+<h1>Project desk<span>.</span></h1>
+<nav><button data-tab="new">New request</button><button data-tab="track">Track order</button><button data-tab="admin">Operator</button></nav>
+<p id="message" role="status"></p>
+<section id="new" class="pair">
+<div><small>01 / PROJECT INTAKE</small><h2>Request a quote</h2>
+<p>Attach one representative, self-contained GLB up to 25 MiB. Count every product and finish in the requested scope. Arrange any other model transfers separately.</p>
+<p>Only submit models you have permission to share. The local operator can read the brief, email and model. This computer retains them for review. No payment is taken.</p></div>
+<form id="request">
+<label>Contact email<input type="email" name="email" required maxlength="200"></label>
+<label>Service<select name="package"><option>Proof pair</option><option>Catalogue</option><option>Product spin</option></select></label>
+<div class="pair counts">
+<label>Products<input name="products" type="number" required min="1" max="100" value="1"></label>
+<label>Finishes per product<input name="finishes" type="number" required min="1" max="20" value="1"></label>
+</div>
+<label>Project notes<textarea name="notes" maxlength="600" rows="3" placeholder="Deadline, references and preferred framing"></textarea></label>
+<label>GLB model<input type="file" name="model" accept=".glb" required></label>
+<button class="primary">Submit request ↗</button>
+</form>
+</section>
+<section id="track" hidden>
+<div class="pair">
+<div><h2>Track a project</h2><p>Keep the ID and key private. Anyone with both can review and approve the quote. Save your receipt before leaving this page.</p>
+<form id="lookup"><label>Order ID<input id="oid" required pattern="[a-f0-9]{16}"></label>
+<label>Tracking key<input id="key" type="password" autocomplete="off" required></label>
+<button class="primary">Check status</button> <button type="button" id="receipt" hidden>Save receipt</button></form>
+</div>
+<div id="detail"></div></div>
+</section>
+<section id="admin" hidden>
+<h2>Operator dashboard</h2>
+<form id="login"><label>Operator key<input type="password" autocomplete="off" id="operator" required></label>
+<button class="primary">Load orders</button> <button type="button" id="lock">Lock</button></form>
+<p id="summary"></p><div class="pair" id="queue"></div>
+</section>
+</main></body></html>

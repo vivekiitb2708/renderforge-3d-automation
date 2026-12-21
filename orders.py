@@ -1,0 +1,223 @@
+"""Local RenderForge order desk. Start with python orders.py."""
+from contextlib import contextmanager
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import sqlite3
+import struct
+from typing import Literal
+
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, ConfigDict, Field
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+ROOT = Path(__file__).resolve().parent
+LIMIT = 25 * 1024 * 1024
+PUBLIC = 'id, package, products, finishes, status, cents, terms, revision, updated'
+MOVES = {
+    'Received': {'Quoted', 'Closed'},
+    'Quoted': {'Quoted', 'Closed'},
+    'Changes requested': {'Quoted', 'Closed'},
+    'Approved': {'Rendering'},
+    'Rendering': {'Ready'},
+    'Ready': {'Delivered'},
+}
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec='seconds')
+
+
+def validate_glb(data):
+    """Restrict intake to a simple embedded GLB 2 profile. Never execute input."""
+    if len(data) > LIMIT:
+        raise HTTPException(413, 'Model exceeds 25 MiB')
+    try:
+        magic, version, length, size, kind = struct.unpack_from('<4sIII4s', data)
+        end = 20 + size
+        if (magic != b'glTF' or version != 2 or length != len(data) or
+                kind != b'JSON' or size % 4 or size > 4*1024*1024):
+            raise ValueError
+        doc = json.loads(data[20:end].decode('utf8'))
+        n, tag = struct.unpack_from('<I4s', data, end)
+        buffers = doc['buffers']
+        if (tag != b'BIN\0' or not n or n % 4 or end+8+n != length or
+                doc['asset']['version'] != '2.0' or len(buffers) != 1 or
+                not 0 < buffers[0]['byteLength'] <= n or n-buffers[0]['byteLength'] > 3 or
+                not doc['meshes'][0]['primitives'] or
+                any('uri' in item for item in buffers + doc.get('images', []))):
+            raise ValueError
+    except (struct.error, ValueError, KeyError, TypeError, IndexError, RecursionError):
+        raise HTTPException(400, 'Use a GLB 2 model with embedded mesh data and no external files')
+
+
+class Update(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    revision: int = Field(ge=1)
+    status: str
+    cents: int | None = Field(default=None, ge=1, le=100_000_000)
+    terms: str = Field(default='', max_length=600)
+
+
+def create_app(storage, admin_key):
+    storage = Path(storage).resolve()
+    if not admin_key or len(admin_key) < 24:
+        raise ValueError('Use an operator key of at least 24 characters')
+    if any(storage.is_relative_to(ROOT / name) for name in ('docs', 'portal')):
+        raise ValueError('Keep order data outside web folders')
+    storage.mkdir(parents=True, exist_ok=True, mode=0o700)
+    database = storage / 'orders.sqlite3'
+
+    @contextmanager
+    def connect():
+        db = sqlite3.connect(database)
+        db.row_factory = sqlite3.Row
+        try:
+            with db:
+                yield db
+        finally:
+            db.close()
+
+    with connect() as db:
+        db.executescript("""
+        CREATE TABLE IF NOT EXISTS orders (
+            id TEXT PRIMARY KEY, secret TEXT, email TEXT, package TEXT,
+            products INTEGER, finishes INTEGER, notes TEXT, model BLOB,
+            status TEXT, cents INTEGER, terms TEXT, revision INTEGER, updated TEXT);
+        CREATE TABLE IF NOT EXISTS events (
+            order_id TEXT, revision INTEGER, status TEXT, cents INTEGER,
+            terms TEXT, updated TEXT, PRIMARY KEY(order_id,revision));
+        """)
+
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost', 'testserver'])
+
+    @app.middleware('http')
+    async def boundary(request: Request, call_next):
+        if request.method in ('POST', 'PATCH'):
+            size = request.headers.get('content-length', '')
+            if not size.isdecimal() or len(size) > 10 or int(size) > LIMIT + 65536:
+                return Response('Missing length or request too large', status_code=413)
+            if request.headers.get('x-renderforge') != 'desk':
+                return Response(status_code=403)
+        response = await call_next(request)
+        response.headers['X-Content-Type-Options'] = 'nosniff'
+        response.headers['Referrer-Policy'] = 'no-referrer'
+        if request.url.path.startswith(('/api/', '/desk')):
+            response.headers['Cache-Control'] = 'no-store'
+            response.headers['Content-Security-Policy'] = (
+                "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+        return response
+
+    def auth(request, digest=None):
+        header = request.headers.get('authorization', '')
+        token = header.removeprefix('Bearer ').encode()
+        expected = digest.encode() if digest else admin_key.encode()
+        actual = hashlib.sha256(token).hexdigest().encode() if digest else token
+        if not header.startswith('Bearer ') or not secrets.compare_digest(actual, expected):
+            raise HTTPException(401, 'Check your access key')
+
+    def event(db, oid):
+        db.execute('INSERT INTO events SELECT id,revision,status,cents,terms,updated '
+                   'FROM orders WHERE id=?', (oid,))
+
+    def customer(db, oid, request):
+        row = db.execute(f'SELECT {PUBLIC},secret FROM orders WHERE id=?', (oid,)).fetchone()
+        auth(request, row['secret'] if row else 'invalid')
+        return {k: row[k] for k in row.keys() if k != 'secret'}
+
+    @app.post('/api/orders', status_code=201)
+    def submit(email: str = Form(max_length=200), package: Literal['Proof pair','Catalogue','Product spin'] = Form(),
+               products: int = Form(ge=1, le=100), finishes: int = Form(ge=1, le=20),
+               notes: str = Form('', max_length=600), model: UploadFile = File()):
+        if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email):
+            raise HTTPException(400, 'Enter a contact email')
+        if not (model.filename or '').lower().endswith('.glb'):
+            raise HTTPException(400, 'Choose a .glb file')
+        data = model.file.read(LIMIT+1)
+        validate_glb(data)
+        oid, token = secrets.token_hex(8), secrets.token_urlsafe(32)
+        with connect() as db:
+            db.execute("INSERT INTO orders VALUES(?,?,?,?,?,?,?,?,'Received',NULL,'',1,?)",
+                       (oid, hashlib.sha256(token.encode()).hexdigest(), email, package,
+                        products, finishes, notes, data, now()))
+            event(db, oid)
+        return dict(id=oid, key=token)
+
+    @app.get('/api/orders/{oid}')
+    def track(oid: str, request: Request):
+        with connect() as db:
+            result = customer(db, oid, request)
+            result['history'] = [dict(r) for r in db.execute(
+                'SELECT revision,status,cents,terms,updated FROM events WHERE order_id=? ORDER BY revision',
+                (oid,))]
+            return result
+
+    @app.get('/api/admin')
+    def dashboard(request: Request):
+        auth(request)
+        with connect() as db:
+            return [dict(r) for r in db.execute(
+                f'SELECT {PUBLIC},email,notes FROM orders ORDER BY updated DESC')]
+
+    @app.get('/api/admin/{oid}/model')
+    def download(oid: str, request: Request):
+        auth(request)
+        with connect() as db:
+            row = db.execute('SELECT model FROM orders WHERE id=?', (oid,)).fetchone()
+            if not row:
+                raise HTTPException(404, 'Order not found')
+            return Response(row[0], media_type='application/octet-stream',
+                            headers={'Content-Disposition': f'attachment; filename="{oid}.glb"'})
+
+    @app.patch('/api/orders/{oid}')
+    def change(oid: str, update: Update, request: Request):
+        with connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if update.status in ('Approved', 'Changes requested'):
+                row = customer(db, oid, request)
+                allowed = row['status'] == 'Quoted'
+            else:
+                auth(request)
+                row = db.execute(f'SELECT {PUBLIC} FROM orders WHERE id=?', (oid,)).fetchone()
+                if not row:
+                    raise HTTPException(404, 'Order not found')
+                allowed = update.status in MOVES.get(row['status'], set())
+            if not allowed or row['revision'] != update.revision:
+                raise HTTPException(409, 'Order changed or transition unavailable. Refresh first.')
+            cents, terms = row['cents'], row['terms']
+            if update.status == 'Quoted':
+                if not update.cents or not update.terms.strip():
+                    raise HTTPException(400, 'Enter a positive price and quote terms')
+                cents, terms = update.cents, update.terms.strip()
+            elif update.cents is not None or update.terms:
+                raise HTTPException(400, 'Only a new quote can set terms')
+            db.execute('UPDATE orders SET status=?,cents=?,terms=?,updated=?,revision=revision+1 WHERE id=?',
+                       (update.status, cents, terms, now(), oid))
+            event(db, oid)
+        return {'status': update.status}
+
+    @app.get('/')
+    def home():
+        page = (ROOT / 'docs/index.html').read_text(encoding='utf8')
+        return HTMLResponse(page.replace('<nav>', '<nav><a href="/desk/">Order desk</a>'))
+
+    app.mount('/desk', StaticFiles(directory=ROOT / 'portal', html=True))
+    app.mount('/', StaticFiles(directory=ROOT / 'docs', html=True))
+    return app
+
+
+if __name__ == '__main__':
+    import uvicorn
+    key = os.environ.get('RENDERFORGE_ADMIN_KEY')
+    if not key:
+        key = secrets.token_urlsafe(32)
+        print('Temporary local operator key (keep private):', key, flush=True)
+    uvicorn.run(create_app(Path.home() / '.renderforge', key), host='127.0.0.1',
+                port=8765, access_log=False)
