@@ -1,0 +1,53 @@
+*{box-sizing:border-box}
+:root{--paper:#f5f3ed;--ink:#171818;--muted:#565752;--orange:#ff6939;--line:#cecdc6}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Arial,sans-serif}
+.wrap{width:min(1180px,91%);margin:auto}
+header,nav,.actions,figcaption,footer{display:flex;align-items:center;gap:24px}
+header,footer{justify-content:space-between;padding:24px 0;border-bottom:1px solid var(--line)}
+a{color:inherit;text-underline-offset:4px}a:hover{text-decoration-thickness:2px}
+.brand{font-size:24px;font-weight:700;letter-spacing:-1.2px}.brand i{color:#df4818;letter-spacing:-3px;margin-right:6px}
+.brand,nav a,.study,.primary{text-decoration:none}nav a:hover,.study:hover h3{text-decoration:underline}
+nav,footer{font-size:14px}
+.hero,.pair,.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.hero{align-items:center;padding:48px 0 64px;gap:4%}
+small{font:600 12px/1.6 monospace;letter-spacing:.08em}
+h1,h2,h3{line-height:1.03;margin:0;letter-spacing:-.055em}
+h1{font-size:clamp(48px,7.4vw,102px);margin:20px 0 24px;letter-spacing:-.073em}
+h1 span{color:var(--orange)}
+h2{font-size:clamp(38px,5vw,64px);margin:15px 0 30px}
+h3{font-size:25px;letter-spacing:-.035em;margin:16px 0 8px}
+p{color:var(--muted);max-width:670px;margin:8px 0 18px}
+.intro p{font-size:clamp(17px,1.6vw,21px);max-width:420px}
+.actions{flex-wrap:wrap;margin-top:30px;gap:20px}
+button,input,select,textarea,.primary{font:inherit;color:inherit;border:1px solid #aaa9a4;background:transparent;border-radius:9px;padding:12px 15px}
+button,.primary{cursor:pointer;font-weight:600}
+.primary{display:inline-block;background:var(--orange);color:#161616;border-color:transparent;padding:15px 21px}
+.primary:hover{background:#ff8259}
+figure{margin:0;position:relative;border-radius:20px;overflow:hidden;background:#d9d7cf}
+img{display:block;width:100%;height:auto}
+figcaption{position:absolute;bottom:14px;left:14px;right:14px;gap:6px}
+figcaption small{margin-right:auto;background:var(--paper);padding:7px 12px;border-radius:30px}
+figcaption button{border:none;background:var(--paper);border-radius:50%;width:44px;height:44px;padding:0;font-size:22px}
+button:hover{border-color:currentColor}figcaption button:hover{background:var(--orange)}
+.block{padding:58px 0;border-top:1px solid var(--line)}
+.study img{border-radius:12px}.study h3{margin-top:20px}
+.fine{font-size:14px;line-height:1.6;max-width:780px;margin:18px 0 0;overflow-wrap:anywhere}
+.plans{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:28px}
+.plan,.quote{padding:clamp(20px,2.5vw,36px);border-radius:18px;background:white}
+.plan{display:flex;flex-direction:column}.plan h3{margin:0 0 20px}.plan p{flex:1}
+.plan strong{font-size:36px;letter-spacing:-.05em}.plan button:hover{background:var(--ink);color:white}
+label{display:grid;gap:7px;font-size:14px;font-weight:bold;margin-bottom:18px}
+input,select,textarea{min-width:0;width:100%;background:white;font-weight:400;font-size:16px}
+textarea{resize:vertical}.counts{gap:14px}
+.quote{background:#191b1a;color:white;align-self:start}.quote p{color:#c7c9c5}
+output{display:block;font-size:clamp(32px,4vw,56px);letter-spacing:-.05em;font-weight:600;line-height:1.1;margin:18px 0}
+.quote .primary,.quote button{width:100%;text-align:center;margin:6px 0}
+.quote a:not([href]),button:disabled{opacity:.5;pointer-events:none}
+:focus-visible{outline:3px solid #3483dc;outline-offset:4px}
+footer{border-top:1px solid var(--line);flex-wrap:wrap}
+@media(max-width:800px){
+.hero,.pair:not(.counts),.plans{grid-template-columns:1fr;gap:20px}
+.hero{padding:32px 0}.block{padding:38px 0}h1{font-size:clamp(49px,12vw,80px)}
+header{flex-wrap:wrap;gap:12px}nav{gap:18px}.actions{font-size:14px;margin-top:20px}
+figure{max-width:570px}.plans h3{margin-top:0}
+}

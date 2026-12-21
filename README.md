@@ -12,6 +12,12 @@ Turn one static GLB into a sequence of equally spaced product photographs. Rende
 
 The preview uses 12 compressed website images at 3 fps to show individual angles. The 96-view preset targets 24 fps over four seconds.
 
+## Client website · v0.6
+
+Open [docs/index.html](docs/index.html) in a browser from a downloaded copy of the project. Explore the portfolio, select a package and download a brief or prepare an email draft. Only the visitor can send the email. No uploads, payments, tracking or server-side enquiry storage are included.
+
+The calculator uses illustrative USD rates of $29 for two proofs, $79 for twelve stills and $149 for a four-second spin with 96 stills. Each price covers one product in one finish. Edit the packages array in [services.js](docs/services.js) before treating these as business rates. Projects without a render-ready GLB require a custom quote.
+
 ## Jewellery studio · v0.5
 
 ![Gold, platinum and rose-gold finish ring studies](docs/rings/gallery.webp)
@@ -87,7 +93,7 @@ The smoke test produces two small images. The camera preset renders 12 views, st
 
 ## Interactive studio
 
-Open [docs/index.html](docs/index.html) locally in a browser after downloading the repository. Drag the camera or use the slider, select the sampling settings and download **plan.json**. Put it in the project root.
+Open [docs/studio.html](docs/studio.html) locally in a browser after downloading the repository. Drag the camera or use the slider, select the sampling settings and download **plan.json**. Put it in the project root.
 
 ```sh
 python renderforge.py plan.json --model product.glb --out renders/product

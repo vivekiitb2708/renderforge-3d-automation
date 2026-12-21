@@ -12,6 +12,45 @@ with sync_playwright() as playwright, TemporaryDirectory() as temp:
     browser = playwright.chromium.launch()
     page = browser.new_page()
     page.goto(Path('docs/index.html').resolve().as_uri())
+    for width in (1360, 390, 320):
+        page.set_viewport_size(dict(width=width,height=900))
+        assert page.evaluate('document.body.scrollWidth <= innerWidth')
+    assert page.locator('#total').inner_text() == '$79'
+    page.click('#next')
+    assert page.locator('#angle').inner_text() == '0°'
+    page.click('#prev')
+    assert page.locator('#angle').inner_text() == '330°'
+    page.get_by_role('button', name='Estimate Product spin', exact=False).click()
+    page.fill('#products', '3')
+    page.fill('#finishes', '2')
+    assert page.locator('#total').inner_text() == '$894'
+    assert '576 PNGs' in page.locator('#scope').inner_text()
+    assert '6 four-second MP4s' in page.locator('#scope').inner_text()
+    page.fill('#notes', 'Blue & gold #2 + 50% / café')
+    from urllib.parse import parse_qs, urlsplit
+    link = urlsplit(page.locator('#draft').get_attribute('href'))
+    assert link.scheme == 'mailto' and link.path == page.locator('#contact').inner_text()
+    body = parse_qs(link.query)['body'][0]
+    assert 'Blue & gold #2 + 50% / café' in body and '$894' in body
+    with page.expect_download() as save_brief:
+        page.click('#download')
+    assert save_brief.value.path().read_bytes().decode() == body
+    for choice in ['photo','check']:
+        page.select_option('#asset',choice)
+        assert page.locator('#total').inner_text() == 'Custom quote'
+        assert '$894' not in parse_qs(urlsplit(page.locator('#draft').get_attribute('href')).query)['body'][0]
+    for value in ['0','1.5','101','']:
+        page.fill('#products',value)
+        assert page.locator('#download').is_disabled()
+        assert not page.locator('#draft').get_attribute('href')
+    page.fill('#products','1')
+    page.fill('#finishes','21')
+    assert page.locator('#download').is_disabled()
+    page.fill('#finishes','1')
+    page.select_option('#asset','ready')
+    page.select_option('#service','0')
+    assert page.locator('#total').inner_text() == '$29'
+    page.get_by_text('Try the turntable', exact=False).click()
     page.wait_for_function('previewFrames.every(f => f.naturalWidth === 640)')
     for width in (1360, 390):
         page.set_viewport_size(dict(width=width, height=920))
