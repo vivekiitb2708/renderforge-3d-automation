@@ -86,7 +86,17 @@ def main(job):
     scene.render.image_settings.file_format = 'PNG'
     scene.world = bpy.data.worlds.new('Ambient')
     scene.world.color = (.38, .38, .38)
-    if job.get('model'):
+    ring = job.get('ring')
+    ground, rough = (.63, .61, .56), .75
+    if ring:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from ring_studio import build
+        ground, rough = build(ring)
+        floor = 0
+        scene.cycles.max_bounces = 16
+        scene.cycles.transmission_bounces = 12
+        scene.cycles.sample_clamp_indirect = 4
+    elif job.get('model'):
         bpy.ops.import_scene.gltf(filepath=job['model'])
         meshes = [o for o in scene.objects if o.type == 'MESH']
         points = [o.matrix_world @ Vector(p) for o in meshes for p in o.bound_box]
@@ -114,21 +124,27 @@ def main(job):
         for slot in slots:
             slot.material = replacement
     bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, floor))
-    bpy.context.object.data.materials.append(finish((.63, .61, .56), rough=.75))
+    bpy.context.object.data.materials.append(finish(ground, rough=rough))
     for pos, energy, size in [((-4, -4, 6), 530, 4), ((4, -2, 4), 250, 3),
                               ((1, 4, 5), 600, 3)]:
         bpy.ops.object.light_add(type='AREA', location=pos)
         lamp = bpy.context.object
         lamp.data.energy, lamp.data.size = energy, size
+        if ring:
+            lamp.data.shape = 'RECTANGLE'
+            lamp.data.size_y = .85
+            lamp.data.energy *= .72
         aim(lamp)
     bpy.ops.object.camera_add()
     cam = scene.camera = bpy.context.object
     cam.data.type = 'ORTHO'
-    cam.data.ortho_scale = 4.8
+    cam.data.ortho_scale = 3.15 if ring else 4.8
     for shot in job['shots']:
         a = radians(shot['angle'])
-        cam.location = (8*sin(a), -8*cos(a), 3.8)
+        cam.location = (8*sin(a), -8*cos(a), 7.2 if ring else 3.8)
         aim(cam)
+        if ring:
+            cam.rotation_euler = (Vector((0, 0, 1.27))-cam.location).to_track_quat('-Z', 'Y').to_euler()
         scene.render.filepath = str(Path(job['output']) / shot['file'])
         bpy.ops.render.render(write_still=True)
 

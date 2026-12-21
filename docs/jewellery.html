@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RenderForge · Jewellery studies</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;width:min(1160px,91%);background:#f6f3ed;color:#212c26;font:16px/1.5 Arial,sans-serif}
+header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header,footer{padding:22px 0;border-bottom:1px solid #ccc8bf}
+footer{border-top:1px solid #ccc8bf;border-bottom:none;margin-top:56px;font-size:14px}
+a{color:inherit;text-underline-offset:4px}header strong{letter-spacing:-1px;font-size:22px}i{color:#a14630}
+h1,h2,h3{font:normal clamp(40px,6.4vw,88px)/1 Georgia,serif;letter-spacing:-.045em;margin:12px 0 18px}
+h2{font-size:clamp(32px,4vw,52px)}h3{font-size:30px;margin:10px 0}
+small{font:12px monospace;letter-spacing:.1em;text-transform:uppercase}p{color:#535853;margin:0 0 16px;max-width:670px}
+.intro{margin:48px 0 28px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+img{width:100%;aspect-ratio:1;display:block;margin:0 0 16px;border-radius:4px}
+button,select,textarea{font:inherit;color:inherit;border:1px solid #a9aba1;padding:10px 14px;border-radius:5px;background:transparent}
+button,select,label{cursor:pointer}button:hover{background:#e7e2d8}
+input{accent-color:#234538;width:18px;height:18px;vertical-align:middle;margin:0 6px 2px 0}
+article .line{margin:18px 0 4px}article p{font-size:14px}article button{font-size:14px}
+#brief{margin:52px 0 24px;background:#203930;color:#fffdf6;padding:clamp(21px,4vw,54px);border-radius:10px;display:grid;grid-template-columns:1fr 1fr;gap:32px}
+#brief p{color:#d1dbd5}#brief button{background:#f3e8d8;color:#19352d;margin:6px 0;width:100%}
+#brief button:disabled{opacity:.45;cursor:default}textarea,select{width:100%;background:#152d25;margin:7px 0 14px}
+output{display:block;color:#efc99d;margin:20px 0}textarea{resize:vertical}
+@media(max-width:800px){.grid,#brief{grid-template-columns:1fr;gap:26px}.grid{max-width:512px;margin:auto}header a{font-size:13px}}
+</style>
+<header><strong><i>///</i> RenderForge</strong><a href="index.html">Product studio ↗</a></header>
+<main>
+<div class="intro"><small>Collection 01 &nbsp; / &nbsp; Blender Cycles</small>
+<h1>Three settings for a stone</h1>
+<p>Compare each ring from two angles. Select the looks you want to use as references for a catalogue shoot.</p></div>
+<div class="grid" id="looks"></div>
+<section id="brief">
+<div><small>Project planner</small><h2>Plan your shoot</h2>
+<p>Choose a scope for the selected designs. Save a brief to share privately with your renderer or download the design settings for RenderForge.</p>
+<output aria-live="polite" id="total"></output>
+<p>Everything stays in this browser. No order is placed. Confirm pricing, revisions and delivery dates separately.</p></div>
+<div>
+<label for="scope">Deliverables per design</label>
+<select id="scope">
+<option value="2">Two proof views · 512 px</option>
+<option value="12">12 catalogue stills · 640 px</option>
+<option value="96">96 stills + 4-second spin · 1080 px</option>
+</select>
+<label for="notes">Product details and deadline</label>
+<textarea rows="3" id="notes" maxlength="1500" placeholder="Model availability, preferred finish, intended use…"></textarea>
+<button id="saveBrief">Download project brief ↓</button>
+<button id="saveDesign">Download collection JSON ↓</button>
+<button id="savePlan">Download render settings ↓</button>
+</div></section>
+<p>These are original 3D concepts. The colours and reflections are illustrative. Custom products require matching geometry and approved reference photos.</p>
+</main>
+<footer><span>Vivek Kumar Verma · RenderForge</span><a href="https://github.com/vivekiitb2708/renderforge-3d-automation/blob/main/JEWELLERY.md">Rendering instructions ↗</a></footer>
+<script>
+const rings = [
+  {"design":"solitaire","metal":"yellow-gold","stone":"ocean","studio":"ivory"},
+  {"design":"halo","metal":"platinum","stone":"forest","studio":"midnight"},
+  {"design":"trilogy","metal":"rose-gold","stone":"berry","studio":"blush"}
+];
+const el=id=>document.getElementById(id);
+const titles=['Solitaire','Halo','Trilogy'];
+const chosen=()=>rings.filter((r,i)=>el('pick'+i).checked);
+const scope=el('scope');
+function update(){
+ const n=chosen().length, v=Number(scope.value);
+ el('total').textContent=n ? n+' design'+(n===1?'':'s')+' · '+n*v+' PNGs'+(v===96?' · '+n+' MP4'+(n===1?'':'s'):'') : 'Select a design to begin.';
+ el('saveBrief').disabled=el('saveDesign').disabled=el('savePlan').disabled=!n;
+}
+rings.forEach((r,i)=>{
+ const card=document.createElement('article');
+ card.innerHTML='<img alt=""><small>0'+(i+1)+' / '+r.studio+' studio</small><h3>'+titles[i]+'</h3><p>'+r.metal.replace('-',' ')+' finish · '+r.stone+' centre</p><div class="line"><label><input type="checkbox" checked id="pick'+i+'">Include '+titles[i]+'</label><button></button></div>';
+ el('looks').append(card);
+ const image=card.querySelector('img'), button=card.querySelector('button');
+ let angle=0;
+ function show(){
+   image.src='rings/'+r.design+angle+'.webp';
+   image.alt=titles[i]+' ring at '+(angle?155:335)+' degrees';
+   button.textContent=angle?'View 335°':'View 155°';
+   button.setAttribute('aria-label',titles[i]+' '+button.textContent);
+ }
+ show();
+ button.onclick=()=>{angle=1-angle;show()};
+ el('pick'+i).onchange=update;
+});
+scope.onchange=update;update();
+function download(name,content,type){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+el('saveDesign').onclick=()=>download('collection.json',JSON.stringify(chosen(),null,2),'application/json');
+el('savePlan').onclick=()=>{
+ const views=Number(scope.value);
+ const plan={views,start:335,size:({2:512,12:640,96:1080})[views],samples:32};
+ download('settings.json',JSON.stringify(plan,null,2),'application/json');
+};
+el('saveBrief').onclick=()=>download('shoot-brief.txt',[
+ 'RenderForge / Jewellery shoot request',scope.selectedOptions[0].textContent,el('total').textContent,'',
+ ...chosen().map(r=>[r.design,r.metal,r.stone,r.studio].join(' / ')),'',
+ el('notes').value,'','Please confirm the model requirements, fee, revision scope and delivery date.'].join('\n'),'text/plain');
+</script></html>

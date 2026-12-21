@@ -31,4 +31,30 @@ with sync_playwright() as playwright, TemporaryDirectory() as temp:
     page.get_by_label('Show flagged items only').check()
     assert page.locator('article:visible').count() == 6
     assert page.evaluate('document.body.scrollWidth <= innerWidth')
+    page.goto(Path('docs/jewellery.html').resolve().as_uri())
+    for width in (1360, 390):
+        page.set_viewport_size(dict(width=width, height=920))
+        assert page.evaluate('document.body.scrollWidth <= innerWidth')
+    page.wait_for_function("Array.from(document.images).every(img=>img.naturalWidth===512)")
+    for name in ['Solitaire', 'Halo', 'Trilogy']:
+        page.get_by_role('button', name=name+' View 155°').click()
+    page.wait_for_function("Array.from(document.images).every(img=>img.complete && img.naturalWidth===512)")
+    page.get_by_label('Include Halo').uncheck()
+    page.select_option('#scope', '96')
+    assert page.locator('#total').inner_text() == '2 designs · 192 PNGs · 2 MP4s'
+    page.fill('#notes', 'Private client note')
+    def save(selector):
+        with page.expect_download() as pending:
+            page.click(selector)
+        return pending.value.path().read_text(encoding='utf8')
+    from jewellery import collection
+    designs = json.loads(save('#saveDesign'))
+    settings = json.loads(save('#savePlan'))
+    jobs = collection(designs, settings, Path(temp))
+    assert [j['ring']['design'] for j in jobs.values()] == ['solitaire', 'trilogy']
+    assert all(len(j['shots']) == 96 and j['size'] == 1080 for j in jobs.values())
+    assert 'Private client note' in save('#saveBrief')
+    for name in ['Solitaire', 'Trilogy']:
+        page.get_by_label('Include '+name).uncheck()
+    assert page.locator('#saveDesign').is_disabled()
     browser.close()

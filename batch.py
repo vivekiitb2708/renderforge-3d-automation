@@ -73,6 +73,8 @@ def run(jobs, out, blender, seconds, quality_gate=False):
     for sku, job in jobs.items():
         before = monotonic()
         record = dict(sku=sku, finish=job.get('override', {}).get('finish', 'original'))
+        if 'ring' in job:
+            record.update(finish=job['ring']['metal'], ring=job['ring'])
         try:
             render(job, blender)
             package = deliver(Path(job['output']), seconds)

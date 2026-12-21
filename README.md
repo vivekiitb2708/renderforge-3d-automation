@@ -12,6 +12,18 @@ Turn one static GLB into a sequence of equally spaced product photographs. Rende
 
 The preview uses 12 compressed website images at 3 fps to show individual angles. The 96-view preset targets 24 fps over four seconds.
 
+## Jewellery studio · v0.5
+
+![Gold, platinum and rose-gold finish ring studies](docs/rings/gallery.webp)
+
+Compare three settings at two angles in the [jewellery planner](docs/jewellery.html). Open the HTML locally after downloading the repository. Export a project brief and matching render inputs. The gallery uses illustrative Cycles renders of original designs.
+
+```sh
+python jewellery.py examples/collection.json examples/lookbook.json --out renders/proofs --dry-run
+```
+
+[Render the collection and inspect the output](JEWELLERY.md) · [Design combinations](examples/collection.json)
+
 ## Visual review · v0.4
 
 [Download the offline demo report](https://raw.githubusercontent.com/vivekiitb2708/renderforge-3d-automation/main/docs/review.html) · [Review guide and thresholds](QUALITY.md)

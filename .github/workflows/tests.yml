@@ -17,3 +17,4 @@ jobs:
       - run: python -m playwright install chromium --only-shell
       - run: python -m tests.browser
       - run: python batch.py examples/catalogue.json examples/camera.json --out renders/ci --dry-run
+      - run: python jewellery.py examples/collection.json examples/lookbook.json --out renders/proofs --dry-run

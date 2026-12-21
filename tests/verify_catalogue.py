@@ -47,6 +47,12 @@ if __name__ == '__main__':
     parser.add_argument('config', type=Path)
     parser.add_argument('out', type=Path)
     parser.add_argument('--seconds', default=4, type=int)
+    parser.add_argument('--jewellery', action='store_true')
     args = parser.parse_args()
     config = json.loads(args.config.read_text(encoding='utf8'))
-    verify(args.out, catalogue(args.products, config, args.out), args.seconds)
+    if args.jewellery:
+        from jewellery import collection
+        jobs = collection(json.loads(args.products.read_text(encoding='utf8')), config, args.out)
+    else:
+        jobs = catalogue(args.products, config, args.out)
+    verify(args.out, jobs, args.seconds)
