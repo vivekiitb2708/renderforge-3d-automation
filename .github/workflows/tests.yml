@@ -19,3 +19,22 @@ jobs:
       - run: python -m tests.browser_orders
       - run: python batch.py examples/catalogue.json examples/camera.json --out renders/ci --dry-run
       - run: python jewellery.py examples/collection.json examples/lookbook.json --out renders/proofs --dry-run
+  container-proof:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install "httpx>=0.28,<1"
+      - name: Render a generated fixture through the private queue
+        run: |
+          export RENDERFORGE_ADMIN_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          trap 'docker compose down -v' EXIT
+          docker compose build desk
+          docker compose up -d --wait
+          docker compose exec -T worker blender -b --factory-startup --python-exit-code 1 -P examples/ring.py -- /tmp/ring.glb
+          docker compose cp worker:/tmp/ring.glb /tmp/ring.glb
+          python -m tests.compose_smoke /tmp/ring.glb || { docker compose logs --tail 80; exit 1; }

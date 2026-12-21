@@ -63,7 +63,7 @@ async function api(path,key='',method='GET',body=null){
     const error=await response.json().catch(()=>({}));
     throw Error(typeof error.detail==='string'?error.detail:'Check the form and file size. Request failed ('+response.status+').');
   }
-  return path.endsWith('/model')?response.blob():response.json();
+  return (path.endsWith('/model')||path.endsWith('/result'))?response.blob():response.json();
 }
 function price(cents){return '$'+(cents/100).toFixed(2)+' USD'}
 function card(row){
@@ -94,6 +94,9 @@ async function track(){
     }
     add(article,'p','To explain a change, contact the operator separately with your order ID.');
   }
+  if(row.download)button(article,'Download delivery ZIP',async()=>{
+    download(await api('orders/'+id+'/result',key),id+'.zip');
+  });
   add(article,'h3','History');
   for(const item of row.history){
     add(article,'p',item.updated+' · '+item.status+(item.status==='Quoted'?' · '+price(item.cents)+'\n'+item.terms:''));
@@ -143,7 +146,23 @@ async function dashboard(){
       bind(form,()=>update('Quoted',{cents:Math.round(Number(amount.value)*100),terms:terms.value}),true);
       button(a,'Close request',()=>confirm('Close this unapproved request?')&&update('Closed'));
     }
-    const next={Approved:'Rendering',Rendering:'Ready',Ready:'Delivered'}[row.status];
+    if(['Approved','Review','Failed','Paused'].includes(row.status)&&row.products===1&&row.finishes===1){
+      button(a,row.status==='Approved'?'Queue render':'Queue again',()=>{
+        if(confirm('Only queue trusted demo models. Start this render on the worker?'))return update('Queued');
+      });
+    }
+    if(row.status==='Queued')button(a,'Remove from queue',()=>update('Paused'));
+    if(row.status==='Processing')button(a,'Abandon attempt',()=>{
+      if(confirm('Ignore this attempt? A running Blender process may continue until it exits.'))return update('Failed');
+    });
+    if(row.flags!==null){
+      add(a,'p',row.flags+' flagged frames. Inspect the ZIP before release.');
+      button(a,'Review ZIP',async()=>download(await api('admin/'+row.id+'/result',key),row.id+'.zip'));
+    }
+    if(row.status==='Review')button(a,'Approve render',()=>{
+      if(confirm('Have you inspected the render and resolved any quality flags?'))return update('Ready');
+    });
+    const next={Paused:'Rendering',Approved:'Rendering',Failed:'Rendering',Rendering:'Ready',Ready:'Delivered'}[row.status];
     if(next)button(a,'Mark '+next,()=>update(next));
     $('queue').append(a);
   }

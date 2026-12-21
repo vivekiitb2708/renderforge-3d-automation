@@ -10,7 +10,7 @@ from zipfile import ZipFile
 from renderforge import check, plan
 
 
-def deliver(folder, seconds=4):
+def deliver(folder, seconds=4, timeout=None):
     folder = folder.resolve()
     if type(seconds) is not int or not 1 <= seconds <= 30:
         raise ValueError('Duration must be 1–30 whole seconds')
@@ -36,7 +36,7 @@ def deliver(folder, seconds=4):
             '-i', 'view_%03d.png', '-frames:v', str(len(shots)),
             '-map_metadata', '-1', '-c:v', 'libx264', '-crf', '17',
             '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(video)
-        ], cwd=folder.resolve(), check=True)
+        ], cwd=folder.resolve(), check=True, timeout=timeout)
         archive = Path(work) / 'delivery.zip'
         with ZipFile(archive, 'w') as package:
             for shot in shots:

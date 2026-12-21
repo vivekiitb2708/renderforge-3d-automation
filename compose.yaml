@@ -1,0 +1,33 @@
+services:
+  desk:
+    build: .
+    image: renderforge-pilot:0.8
+    ports:
+      - "127.0.0.1:8765:8765"
+    environment:
+      RF_CONTAINER: "1"
+      RENDERFORGE_ADMIN_KEY: ${RENDERFORGE_ADMIN_KEY:?Set a private operator key of 24 or more characters}
+    volumes:
+      - jobs:/home/studio/.renderforge
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8765/desk/', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  worker:
+    image: renderforge-pilot:0.8
+    command: ["python", "worker.py"]
+    depends_on:
+      desk:
+        condition: service_healthy
+    network_mode: none
+    volumes:
+      - jobs:/home/studio/.renderforge
+    restart: unless-stopped
+    init: true
+    mem_limit: 4g
+    cpus: 2
+    pids_limit: 256
+volumes:
+  jobs:

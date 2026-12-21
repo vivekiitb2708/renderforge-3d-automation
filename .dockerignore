@@ -1,0 +1,15 @@
+**
+!*.py
+!requirements-*.txt
+!docs/
+!docs/**
+!portal/
+!portal/**
+!tests/
+!tests/*.py
+!examples/
+!examples/*.py
+!examples/*.json
+**/__pycache__/
+**/*.sqlite*
+**/*.glb

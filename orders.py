@@ -24,7 +24,12 @@ MOVES = {
     'Received': {'Quoted', 'Closed'},
     'Quoted': {'Quoted', 'Closed'},
     'Changes requested': {'Quoted', 'Closed'},
-    'Approved': {'Rendering'},
+    'Approved': {'Rendering', 'Queued'},
+    'Queued': {'Paused'},
+    'Paused': {'Queued', 'Rendering'},
+    'Processing': {'Failed'},
+    'Failed': {'Queued', 'Rendering'},
+    'Review': {'Ready', 'Queued'},
     'Rendering': {'Ready'},
     'Ready': {'Delivered'},
 }
@@ -90,6 +95,8 @@ def create_app(storage, admin_key):
             id TEXT PRIMARY KEY, secret TEXT, email TEXT, package TEXT,
             products INTEGER, finishes INTEGER, notes TEXT, model BLOB,
             status TEXT, cents INTEGER, terms TEXT, revision INTEGER, updated TEXT);
+        CREATE TABLE IF NOT EXISTS results (
+            order_id TEXT PRIMARY KEY, attempt INTEGER NOT NULL, flags INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS events (
             order_id TEXT, revision INTEGER, status TEXT, cents INTEGER,
             terms TEXT, updated TEXT, PRIMARY KEY(order_id,revision));
@@ -154,6 +161,8 @@ def create_app(storage, admin_key):
     def track(oid: str, request: Request):
         with connect() as db:
             result = customer(db, oid, request)
+            result['download'] = result['status'] == 'Delivered' and bool(db.execute(
+                'SELECT 1 FROM results WHERE order_id=?', (oid,)).fetchone())
             result['history'] = [dict(r) for r in db.execute(
                 'SELECT revision,status,cents,terms,updated FROM events WHERE order_id=? ORDER BY revision',
                 (oid,))]
@@ -164,7 +173,8 @@ def create_app(storage, admin_key):
         auth(request)
         with connect() as db:
             return [dict(r) for r in db.execute(
-                f'SELECT {PUBLIC},email,notes FROM orders ORDER BY updated DESC')]
+                f'SELECT {PUBLIC},email,notes,(SELECT flags FROM results WHERE order_id=orders.id) '
+                'AS flags FROM orders ORDER BY updated DESC')]
 
     @app.get('/api/admin/{oid}/model')
     def download(oid: str, request: Request):
@@ -175,6 +185,21 @@ def create_app(storage, admin_key):
                 raise HTTPException(404, 'Order not found')
             return Response(row[0], media_type='application/octet-stream',
                             headers={'Content-Disposition': f'attachment; filename="{oid}.glb"'})
+
+    @app.get('/api/{role}/{oid}/result')
+    def result_file(role: Literal['admin','orders'], oid: str, request: Request):
+        with connect() as db:
+            if role == 'admin':
+                auth(request)
+            elif customer(db, oid, request)['status'] != 'Delivered':
+                raise HTTPException(409, 'Awaiting release')
+            row = db.execute('SELECT attempt FROM results WHERE order_id=?', (oid,)).fetchone()
+            if not row:
+                raise HTTPException(404, 'No render package')
+            path = storage / 'results' / oid / f"{row['attempt']}.zip"
+            if not path.is_file():
+                raise HTTPException(404, 'Package unavailable')
+            return FileResponse(path, filename=f'{oid}.zip', media_type='application/zip')
 
     @app.patch('/api/orders/{oid}')
     def change(oid: str, update: Update, request: Request):
@@ -191,6 +216,14 @@ def create_app(storage, admin_key):
                 allowed = update.status in MOVES.get(row['status'], set())
             if not allowed or row['revision'] != update.revision:
                 raise HTTPException(409, 'Order changed or transition unavailable. Refresh first.')
+            if update.status == 'Queued':
+                if row['products'] != 1 or row['finishes'] != 1:
+                    raise HTTPException(409, 'Use manual rendering for multiple products or finishes')
+                db.execute('DELETE FROM results WHERE order_id=?', (oid,))
+            if update.status in ('Ready', 'Delivered'):
+                result = db.execute('SELECT attempt FROM results WHERE order_id=?', (oid,)).fetchone()
+                if result and not (storage / 'results' / oid / f"{result['attempt']}.zip").is_file():
+                    raise HTTPException(409, 'Render package missing')
             cents, terms = row['cents'], row['terms']
             if update.status == 'Quoted':
                 if not update.cents or not update.terms.strip():
@@ -219,5 +252,6 @@ if __name__ == '__main__':
     if not key:
         key = secrets.token_urlsafe(32)
         print('Temporary local operator key (keep private):', key, flush=True)
-    uvicorn.run(create_app(Path.home() / '.renderforge', key), host='127.0.0.1',
+    host = '0.0.0.0' if os.environ.get('RF_CONTAINER') == '1' else '127.0.0.1'
+    uvicorn.run(create_app(Path.home() / '.renderforge', key), host=host,
                 port=8765, access_log=False)

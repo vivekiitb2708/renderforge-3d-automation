@@ -52,7 +52,7 @@ def main():
     render(job, args.blender)
 
 
-def render(job, blender='blender'):
+def render(job, blender='blender', timeout=None):
     """Run a planned job and write a manifest only after all frames pass."""
     out = Path(job['output'])
     out.mkdir(parents=True, exist_ok=True)
@@ -61,7 +61,7 @@ def render(job, blender='blender'):
     subprocess.run([blender, '--background', '--factory-startup',
                     '--python-exit-code', '1', '--python',
                     str(Path(__file__).with_name('studio.py').resolve()),
-                    '--', json.dumps(job)], check=True)
+                    '--', json.dumps(job)], check=True, timeout=timeout)
     for shot in job['shots']:
         check(out / shot['file'], job['size'])
     (out / 'manifest.json').write_text(json.dumps(job, indent=2)+'\n', encoding='utf8')
