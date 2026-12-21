@@ -25,4 +25,10 @@ with sync_playwright() as playwright, TemporaryDirectory() as temp:
     config = json.loads(path.read_text())
     assert config == dict(views=24, start=0, size=640, samples=8)
     assert len(plan(config)) == 24
+    page.get_by_text('Open the sample report', exact=False).click()
+    page.locator('article').first.wait_for()
+    assert page.locator('article:visible').count() == 12
+    page.get_by_label('Show flagged items only').check()
+    assert page.locator('article:visible').count() == 6
+    assert page.evaluate('document.body.scrollWidth <= innerWidth')
     browser.close()

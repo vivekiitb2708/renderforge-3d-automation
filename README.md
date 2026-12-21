@@ -12,6 +12,27 @@ Turn one static GLB into a sequence of equally spaced product photographs. Rende
 
 The preview uses 12 compressed website images at 3 fps to show individual angles. The 96-view preset targets 24 fps over four seconds.
 
+## Visual review · v0.4
+
+[Download the offline demo report](https://raw.githubusercontent.com/vivekiitb2708/renderforge-3d-automation/main/docs/review.html) · [Review guide and thresholds](QUALITY.md)
+
+Audit render folders for possible blur, noise, exposure issues, blank scenes, duplicates and broken files. Add `--quality-gate` to batch.py to hold the combined ZIP when any check flags a frame. The QA dependencies are optional for regular rendering.
+
+### Jewellery preview
+
+![A stylized solitaire at four angles](docs/solitaire.webp)
+
+Build a faceted blue solitaire with a gold-coloured band, render four views and inspect them locally.
+
+```sh
+python -m pip install -r requirements-qa.txt
+blender -b --factory-startup --python-exit-code 1 -P examples/ring.py -- renders/ring.glb
+python renderforge.py examples/ring.json --model renders/ring.glb --out renders/solitaire
+python quality.py renders/solitaire --out renders/review --strict
+```
+
+The example uses an opaque decorative stone and artistic materials. It illustrates catalogue framing only. It cannot simulate gemstone optics, grade or real-world colour. Use the Band and Stone material names for overrides.
+
 ## Batch rendering · v0.3
 
 ![Three RF 01 camera proofs in original orange, cobalt and brass](docs/finishes.webp)
@@ -78,6 +99,7 @@ Use trusted, self-contained static GLB files with visible mesh geometry. The imp
 ## Development
 
 ```sh
+python -m pip install -r requirements-qa.txt
 python -m unittest discover -s tests -v
 python -m pip install playwright
 python -m playwright install chromium --only-shell

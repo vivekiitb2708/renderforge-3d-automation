@@ -62,9 +62,11 @@ def combine(out, jobs):
     staging.rename(out / 'catalogue.zip')
 
 
-def run(jobs, out, blender, seconds):
+def run(jobs, out, blender, seconds, quality_gate=False):
     if type(seconds) is not int or not 1 <= seconds <= 30:
         raise ValueError('Duration must be 1–30 whole seconds')
+    if quality_gate:
+        from quality import write_report
     out.mkdir(parents=True, exist_ok=False)
     start = monotonic()
     results = []
@@ -84,7 +86,11 @@ def run(jobs, out, blender, seconds):
     report = dict(products=results, failed=failed, completed=len(results)-failed,
                   frames=sum(r.get('frames', 0) for r in results), packaged=False)
     try:
-        if not failed:
+        if quality_gate:
+            (out / 'report.json').write_text(json.dumps(report), encoding='utf8')
+            audit = write_report(out, out / 'review')
+            report['quality_flags'] = audit['flagged']
+        if not failed and not report.get('quality_flags'):
             combine(out, jobs)
             report['packaged'] = True
     finally:
@@ -100,6 +106,8 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--blender', default='blender')
     parser.add_argument('--seconds', type=int, choices=range(1, 31), default=4)
+    parser.add_argument('--quality-gate', action='store_true',
+                        help='Audit PNGs and hold the combined ZIP on flags')
     parser.add_argument('--dry-run', action='store_true')
     args = parser.parse_args()
     settings = json.loads(args.config.read_text(encoding='utf8'))
@@ -111,9 +119,12 @@ def main():
     for tool in (args.blender, 'ffmpeg'):
         if not shutil.which(tool):
             parser.error(f'Executable missing: {tool}')
-    result = run(jobs, args.out, args.blender, args.seconds)
+    result = run(jobs, args.out, args.blender, args.seconds, args.quality_gate)
     if result['failed']:
         sys.exit(f"Failed products: {result['failed']}. Review report.json")
+    if result.get('quality_flags'):
+        print('Combined ZIP held. See', args.out / 'review/index.html', file=sys.stderr)
+        sys.exit(2)
     print(args.out / 'catalogue.zip')
 
 
