@@ -10,7 +10,7 @@ import httpx
 
 
 def run(path):
-    with httpx.Client(base_url='http://127.0.0.1:8765/api/', timeout=30,
+    with httpx.Client(base_url='http://127.0.0.1:8765/api/', timeout=30, trust_env=False,
                       headers={'X-RenderForge':'desk'}) as client:
         ticket = client.post('orders', data=dict(email='ci@example.org', package='Proof pair',
                              products=1, finishes=1), files={'model':('ring.glb',path.read_bytes())}
@@ -41,7 +41,7 @@ def run(path):
         move(6,'Ready')
         move(7,'Delivered')
         assert client.get(order+'/result',headers=customer).raise_for_status().content==preview.content
-        print('Verified review, release and customer ZIP from separate containers')
+        print('Verified review, release and customer ZIP from the desk and worker')
 
 
 if __name__=='__main__':

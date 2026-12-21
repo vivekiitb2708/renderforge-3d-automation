@@ -1,6 +1,6 @@
 # Local order desk · v0.7
 
-This pilot runs on one computer. It gives the operator and customer separate views of a quote. It does not collect payment, send messages, run Blender or deliver files automatically. GitHub Pages serves the static portfolio and cannot run this Python service.
+This pilot runs on one computer. It gives the operator and customer separate views of a quote. The optional [render worker](WORKER.md) processes explicitly queued trusted models. The desk does not collect payment or send messages. GitHub Pages serves the static portfolio and cannot run this Python service.
 
 ## Start a demonstration
 
@@ -22,12 +22,12 @@ blender -b --factory-startup --python-exit-code 1 -P examples/ring.py -- renders
 1. **Customer tab** — Choose New request. Use a fictional email, select the service and submit the sample model. Click Save receipt and store the text file privately. Its ID and key allow the holder to read and approve that order. Lost keys cannot be recovered from the database.
 2. **Operator tab** — Choose Operator, enter the terminal key and load orders. Review the brief. Publish a total USD quote including delivery date, scope and revision terms. The customer sees it when they check status.
 3. **Customer tab** — Check status. Ask for changes or approve the current terms. If the operator revises the quote, refresh before approving. Agree on change details separately.
-4. **Operator tab** — Reload orders. After approval, record Rendering, Ready and Delivered as each step happens outside the portal. Lock the dashboard when finished.
+4. **Operator tab** — Reload orders. After approval, follow the [queue guide](WORKER.md) or record Rendering, Ready and Delivered manually for external work. Lock the dashboard when finished.
 5. **Customer tab** — Check status to view the history. Close the tab after saving the receipt. Stop the server with Ctrl+C.
 
 ## Scope and storage
 
-One representative model per order, up to 25 MiB. The checks cover basic GLB 2 structure, a mesh declaration, one embedded binary chunk and URI-free standard buffers and images. They do not prove the geometry is correct or that an upload is safe to open. Only use trusted demo files. Web requests never invoke Blender.
+One representative model per order, up to 25 MiB. The checks cover basic GLB 2 structure, a mesh declaration, one embedded binary chunk and URI-free standard buffers and images. They do not prove the geometry is correct or that an upload is safe to open. Only use trusted demo files. The desk never renders on upload. An operator can queue a trusted model after approval.
 
 The SQLite file lives at ~/.renderforge/orders.sqlite3 under the operator's home directory, outside the static website. It holds email addresses, briefs, original model bytes, tracking key digests and quote events. Records persist until manually removed. Protect the computer and backups. Use synthetic data for the pilot. There is no automatic expiry, customer account recovery or remote access.
 

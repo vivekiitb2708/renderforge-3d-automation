@@ -12,6 +12,12 @@ Turn one static GLB into a sequence of equally spaced product photographs. Rende
 
 The preview uses 12 compressed website images at 3 fps to show individual angles. The 96-view preset targets 24 fps over four seconds.
 
+## Private render queue · v0.8
+
+Queue an approved single-model order, render it with a separate Blender worker and inspect a private ZIP before releasing it to the customer. Use trusted demo models only. The worker runs locally or on a private Docker host.
+
+[Setup and recovery](WORKER.md) · [Compose configuration](compose.yaml) · [End-to-end test](tests/compose_smoke.py)
+
 ## Local order desk · v0.7
 
 Try the customer and operator workflow on one computer. Submit a sample GLB, save a tracking receipt, revise a quote and follow an approved job through delivery. SQLite stores the orders outside the website. Use test data only.
