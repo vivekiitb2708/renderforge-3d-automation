@@ -1,0 +1,89 @@
+{
+  "products": [
+    {
+      "sku": "jar-0",
+      "finish": "cobalt",
+      "status": "ok",
+      "frames": 12,
+      "bytes": 591475,
+      "elapsed_seconds": 17.021
+    },
+    {
+      "sku": "jar-1",
+      "finish": "brass",
+      "status": "ok",
+      "frames": 12,
+      "bytes": 583671,
+      "elapsed_seconds": 59.868
+    },
+    {
+      "sku": "jar-2",
+      "finish": "cobalt",
+      "status": "ok",
+      "frames": 12,
+      "bytes": 595617,
+      "elapsed_seconds": 34.53
+    },
+    {
+      "sku": "jar-3",
+      "finish": "brass",
+      "status": "ok",
+      "frames": 12,
+      "bytes": 586349,
+      "elapsed_seconds": 15.868
+    },
+    {
+      "sku": "jar-4",
+      "finish": "cobalt",
+      "status": "ok",
+      "frames": 12,
+      "bytes": 599182,
+      "elapsed_seconds": 20.804
+    },
+    {
+      "sku": "jar-5",
+      "finish": "brass",
+      "status": "ok",
+      "frames": 12,
+      "bytes": 580771,
+      "elapsed_seconds": 11.451
+    },
+    {
+      "sku": "jar-6",
+      "finish": "cobalt",
+      "status": "ok",
+      "frames": 12,
+      "bytes": 599354,
+      "elapsed_seconds": 17.689
+    },
+    {
+      "sku": "jar-7",
+      "finish": "brass",
+      "status": "ok",
+      "frames": 12,
+      "bytes": 579926,
+      "elapsed_seconds": 9.414
+    },
+    {
+      "sku": "jar-8",
+      "finish": "cobalt",
+      "status": "ok",
+      "frames": 12,
+      "bytes": 598646,
+      "elapsed_seconds": 8.745
+    },
+    {
+      "sku": "jar-9",
+      "finish": "brass",
+      "status": "ok",
+      "frames": 12,
+      "bytes": 578973,
+      "elapsed_seconds": 10.903
+    }
+  ],
+  "failed": 0,
+  "completed": 10,
+  "frames": 120,
+  "packaged": true,
+  "elapsed_seconds": 206.835
+}

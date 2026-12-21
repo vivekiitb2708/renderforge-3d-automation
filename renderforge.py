@@ -49,10 +49,16 @@ def main():
     if args.dry_run:
         print(json.dumps(job, indent=2))
         return
+    render(job, args.blender)
+
+
+def render(job, blender='blender'):
+    """Run a planned job and write a manifest only after all frames pass."""
+    out = Path(job['output'])
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
-        parser.error('Choose an empty output directory to protect previous renders')
-    subprocess.run([args.blender, '--background', '--factory-startup',
+        raise ValueError('Choose an empty output directory to protect previous renders')
+    subprocess.run([blender, '--background', '--factory-startup',
                     '--python-exit-code', '1', '--python',
                     str(Path(__file__).with_name('studio.py').resolve()),
                     '--', json.dumps(job)], check=True)

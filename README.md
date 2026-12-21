@@ -12,6 +12,20 @@ Turn one static GLB into a sequence of equally spaced product photographs. Rende
 
 The preview uses 12 compressed website images at 3 fps to show individual angles. The 96-view preset targets 24 fps over four seconds.
 
+## Batch rendering · v0.3
+
+![Three RF 01 camera proofs in original orange, cobalt and brass](docs/finishes.webp)
+
+Run a whole product list from one command. The example changes only the Body material while preserving the lens, grip and controls. The strip above uses the first angle of three 384 px proofs.
+
+```sh
+python batch.py examples/catalogue.json examples/smoke.json --out renders/first-batch
+```
+
+Open **catalogue.zip** for the organized images, videos and angle lists. Keep **report.json** for timing and troubleshooting. A failed SKU leaves successful product packages available and blocks the combined archive.
+
+[Batch guide and ten-model demo](BATCH.md) · [Example product list](examples/catalogue.json) · [Finish presets](finishes.py)
+
 ## Client delivery
 
 Start with a small proof and get approval on framing and materials. Then render the full sequence and package it with FFmpeg (requires libx264 on PATH).

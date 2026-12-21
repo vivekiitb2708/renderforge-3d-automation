@@ -38,6 +38,7 @@ def shape(pos, dims, mat, bevel=.03, axis=None):
 def camera_model():
     ink = finish((.014, .019, .024), .32)
     orange = finish((.93, .108, .013), .18)
+    orange.name = "Body"
     silver = finish((.56, .55, .5), .78)
     glass = finish((.009, .043, .074), .65, .105)
     shape((0, 0, 1.08), (3.42, 1.08, 2.16), orange, .24)
@@ -102,6 +103,16 @@ def main(job):
     else:
         camera_model()
         floor = 0
+    if job.get('override'):
+        spec = job['override']
+        slots = [slot for obj in scene.objects if obj.type == 'MESH'
+                 for slot in obj.material_slots
+                 if slot.material and slot.material.name == spec['material']]
+        if not slots:
+            raise ValueError(f"Material {spec['material']!r} missing on product meshes")
+        replacement = finish(*spec['values'])
+        for slot in slots:
+            slot.material = replacement
     bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, floor))
     bpy.context.object.data.materials.append(finish((.63, .61, .56), rough=.75))
     for pos, energy, size in [((-4, -4, 6), 530, 4), ((4, -2, 4), 250, 3),

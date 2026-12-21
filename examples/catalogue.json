@@ -1,0 +1,5 @@
+[
+  {"sku": "rf01-original", "model": "@camera"},
+  {"sku": "rf01-cobalt", "model": "@camera", "material": "Body", "finish": "cobalt"},
+  {"sku": "rf01-brass", "model": "@camera", "material": "Body", "finish": "brass"}
+]
