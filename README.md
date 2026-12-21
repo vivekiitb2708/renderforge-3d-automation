@@ -8,6 +8,24 @@ Turn one static GLB into a sequence of equally spaced product photographs. Rende
 
 *RF / 01 is an original camera model built from Blender primitives in [studio.py](studio.py). The preview uses lightly smoothed WebP copies of the Cycles renders.*
 
+[Download a four-second MP4 preview](https://raw.githubusercontent.com/vivekiitb2708/renderforge-3d-automation/main/docs/sample.mp4) · [Product brief](BRIEF.md)
+
+The preview uses 12 compressed website images at 3 fps to show individual angles. The 96-view preset targets 24 fps over four seconds.
+
+## Client delivery
+
+Start with a small proof and get approval on framing and materials. Then render the full sequence and package it with FFmpeg (requires libx264 on PATH).
+
+```sh
+python renderforge.py examples/smoke.json --model product.glb --out renders/proof
+python renderforge.py examples/spin.json --model product.glb --out renders/final
+python deliver.py renders/final --seconds 4
+```
+
+Open `renders/final/delivery.zip` to review the square H.264 video, source PNGs and angles.json. Only these files are included. Keep the original manifest local. Inspect embedded image metadata before sharing sensitive work.
+
+Use 2–120 views, an even width and 1–30 whole seconds. Playback rate equals views divided by seconds. There is no frame interpolation. Higher view counts increase render time. The exporter refuses to overwrite an existing package.
+
 ## Quick start
 
 Tested with Python 3.12 and Blender 4.3.2. Add Blender to PATH or pass `--blender "path/to/blender"`. The planner runs with the Python standard library alone. Run from the project root.
