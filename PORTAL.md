@@ -22,6 +22,7 @@ blender -b --factory-startup --python-exit-code 1 -P examples/ring.py -- renders
 1. **Customer tab** — Choose New request. Use a fictional email, select the service and submit the sample model. Click Save receipt and store the text file privately. Its ID and key allow the holder to read and approve that order. Lost keys cannot be recovered from the database.
 2. **Operator tab** — Choose Operator, enter the terminal key and load orders. Review the brief. Publish a total USD quote including delivery date, scope and revision terms. The customer sees it when they check status.
 3. **Customer tab** — Check status. Ask for changes or approve the current terms. If the operator revises the quote, refresh before approving. Agree on change details separately.
+   After approval, select **Start demo checkout** and **Simulate payment**. Download the test invoice. See the [sandbox guide](PAYMENTS.md) for optional provider settings.
 4. **Operator tab** — Reload orders. After approval, follow the [queue guide](WORKER.md) or record Rendering, Ready and Delivered manually for external work. Lock the dashboard when finished.
 5. **Customer tab** — Check status to view the history. Close the tab after saving the receipt. Stop the server with Ctrl+C.
 

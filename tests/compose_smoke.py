@@ -25,6 +25,8 @@ def run(path):
 
         move(1,'Quoted',cents=2900,terms='Two proofs')
         move(2,'Approved')
+        for action in ('/checkout','/verify'):
+            client.post(order+action,headers=customer,json={}).raise_for_status()
         move(3,'Queued')
         end = monotonic()+240
         while monotonic()<end:

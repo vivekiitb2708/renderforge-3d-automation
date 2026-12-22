@@ -1,4 +1,5 @@
 """Local RenderForge order desk. Start with python orders.py."""
+from payments import Checkout, usd
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import hashlib
@@ -70,7 +71,8 @@ class Update(BaseModel):
     terms: str = Field(default='', max_length=600)
 
 
-def create_app(storage, admin_key):
+def create_app(storage, admin_key, checkout=None):
+    checkout = checkout or Checkout(os.environ.get('RF_CHECKOUT','demo'))
     storage = Path(storage).resolve()
     if not admin_key or len(admin_key) < 24:
         raise ValueError('Use an operator key of at least 24 characters')
@@ -95,6 +97,9 @@ def create_app(storage, admin_key):
             id TEXT PRIMARY KEY, secret TEXT, email TEXT, package TEXT,
             products INTEGER, finishes INTEGER, notes TEXT, model BLOB,
             status TEXT, cents INTEGER, terms TEXT, revision INTEGER, updated TEXT);
+        CREATE TABLE IF NOT EXISTS billing (
+            oid TEXT PRIMARY KEY, ref TEXT UNIQUE NOT NULL, cents INTEGER NOT NULL,
+            provider TEXT NOT NULL, remote TEXT UNIQUE, url TEXT, paid TEXT, receipt TEXT UNIQUE);
         CREATE TABLE IF NOT EXISTS results (
             order_id TEXT PRIMARY KEY, attempt INTEGER NOT NULL, flags INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS events (
@@ -139,6 +144,67 @@ def create_app(storage, admin_key):
         auth(request, row['secret'] if row else 'invalid')
         return {k: row[k] for k in row.keys() if k != 'secret'}
 
+    def billing(db, oid):
+        row = db.execute('SELECT provider,remote,paid FROM billing WHERE oid=?',(oid,)).fetchone()
+        if row:
+            return dict(provider=row['provider'], started=bool(row['remote']), paid=bool(row['paid']))
+
+    def authorized_bill(db, oid, request):
+        order = customer(db, oid, request)
+        bill = db.execute('SELECT * FROM billing WHERE oid=?',(oid,)).fetchone()
+        if not bill or bill['cents'] != order['cents']:
+            raise HTTPException(409, 'A matching approved quote is required')
+        return order, bill
+
+    @app.post('/api/orders/{oid}/checkout')
+    def start_checkout(oid: str, request: Request):
+        with connect() as db:
+            order, bill = authorized_bill(db, oid, request)
+            if order['status']!='Approved' or bill['paid'] or bill['provider']!=checkout.mode:
+                raise HTTPException(409, 'Checkout unavailable for this order or mode')
+            if bill['remote']:
+                return dict(url=bill['url'])
+        remote, url = checkout.start(bill['ref'],bill['cents'])
+        with connect() as db:
+            db.execute('UPDATE billing SET remote=?,url=? WHERE oid=? AND remote IS NULL',
+                       (remote,url,oid))
+            saved = db.execute('SELECT url FROM billing WHERE oid=?',(oid,)).fetchone()
+            return dict(url=saved['url'])
+
+    @app.post('/api/orders/{oid}/verify')
+    def verify_checkout(oid: str, request: Request):
+        with connect() as db:
+            order, bill = authorized_bill(db, oid, request)
+            if bill['paid']:
+                return dict(verified=True)
+            if not bill['remote'] or bill['provider']!=checkout.mode or order['status']!='Approved':
+                raise HTTPException(409, 'Start checkout in the original sandbox mode first')
+        receipt = checkout.verify(bill['ref'],bill['cents'],bill['remote'])
+        if receipt is None:
+            raise HTTPException(409, 'Payment is pending. Complete sandbox checkout and retry.')
+        with connect() as db:
+            try:
+                db.execute('UPDATE billing SET paid=?,receipt=? WHERE oid=? AND paid IS NULL',
+                           (now(),receipt,oid))
+            except sqlite3.IntegrityError:
+                raise HTTPException(409, 'Payment reference already used')
+        return dict(verified=True)
+
+    @app.get('/api/orders/{oid}/invoice')
+    def invoice(oid: str, request: Request):
+        with connect() as db:
+            order, bill = authorized_bill(db, oid, request)
+            if not bill['paid']:
+                raise HTTPException(409, 'Verify sandbox payment first')
+        text = '\n'.join(['RENDERFORGE   /   TEST INVOICE', 'Simulation only. No real funds or tax credit.',
+                          '', 'Reference  '+bill['ref'], 'Order  '+oid, 'Date  '+bill['paid'],
+                          'Provider  '+bill['provider'], 'Transaction  '+bill['receipt'],
+                          'Service  '+order['package'], f"Products  {order['products']}",
+                          f"Finishes per product  {order['finishes']}", 'Terms  '+order['terms'],
+                          '', 'Test total  USD '+usd(bill['cents']), 'Test balance  USD 0.00'])
+        return Response(text, media_type='text/plain',
+                        headers={'Content-Disposition':f'attachment; filename="test-{oid}.txt"'})
+
     @app.post('/api/orders', status_code=201)
     def submit(email: str = Form(max_length=200), package: Literal['Proof pair','Catalogue','Product spin'] = Form(),
                products: int = Form(ge=1, le=100), finishes: int = Form(ge=1, le=20),
@@ -161,6 +227,7 @@ def create_app(storage, admin_key):
     def track(oid: str, request: Request):
         with connect() as db:
             result = customer(db, oid, request)
+            result['billing'] = billing(db,oid)
             result['download'] = result['status'] == 'Delivered' and bool(db.execute(
                 'SELECT 1 FROM results WHERE order_id=?', (oid,)).fetchone())
             result['history'] = [dict(r) for r in db.execute(
@@ -172,7 +239,7 @@ def create_app(storage, admin_key):
     def dashboard(request: Request):
         auth(request)
         with connect() as db:
-            return [dict(r) for r in db.execute(
+            return [dict(r,billing=billing(db,r['id'])) for r in db.execute(
                 f'SELECT {PUBLIC},email,notes,(SELECT flags FROM results WHERE order_id=orders.id) '
                 'AS flags FROM orders ORDER BY updated DESC')]
 
@@ -216,6 +283,13 @@ def create_app(storage, admin_key):
                 allowed = update.status in MOVES.get(row['status'], set())
             if not allowed or row['revision'] != update.revision:
                 raise HTTPException(409, 'Order changed or transition unavailable. Refresh first.')
+            if update.status == 'Approved':
+                db.execute('INSERT INTO billing (oid,ref,cents,provider) VALUES(?,?,?,?)',
+                           (oid,secrets.token_hex(14),row['cents'],checkout.mode))
+            if update.status in ('Queued','Rendering'):
+                bill = db.execute('SELECT * FROM billing WHERE oid=?',(oid,)).fetchone()
+                if not bill or not bill['paid'] or bill['cents']!=row['cents'] or bill['provider']!=checkout.mode:
+                    raise HTTPException(409,'Verify payment in the active test mode before rendering')
             if update.status == 'Queued':
                 if row['products'] != 1 or row['finishes'] != 1:
                     raise HTTPException(409, 'Use manual rendering for multiple products or finishes')

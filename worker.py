@@ -41,7 +41,9 @@ def advance(db, oid, status):
 def claim(storage):
     with transaction(storage) as db:
         row = db.execute("SELECT id,revision,package,model FROM orders WHERE status='Queued' "
-                         "ORDER BY updated,rowid LIMIT 1").fetchone()
+                         "AND EXISTS (SELECT 1 FROM billing WHERE oid=orders.id AND paid IS NOT NULL "
+                         "AND billing.cents=orders.cents AND provider=?) ORDER BY updated,rowid LIMIT 1",
+                         (os.environ.get('RF_CHECKOUT','demo'),)).fetchone()
         if row is None:
             return None
         advance(db, row['id'], 'Processing')
@@ -106,7 +108,8 @@ if __name__ == '__main__':
     parser.add_argument('--once', action='store_true')
     args = parser.parse_args()
     storage = Path.home() / '.renderforge'
-    os.environ.pop('RENDERFORGE_ADMIN_KEY', None)
+    for name in ('RENDERFORGE_ADMIN_KEY','RF_STRIPE_TEST_KEY','RF_PAYPAL_CLIENT_ID','RF_PAYPAL_SECRET'):
+        os.environ.pop(name, None)
     while True:
         try:
             result = work_once(storage)

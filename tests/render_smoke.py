@@ -23,6 +23,8 @@ def smoke(model):
                                                               **extra)).raise_for_status()
         change(1,'Quoted',cents=2900,terms='Two proofs')
         change(2,'Approved',receipt['key'])
+        for action in ('/checkout','/verify'):
+            client.post(url+action,headers=headers(receipt['key']),json={}).raise_for_status()
         change(3,'Queued')
         assert work_once(Path(temp)) == 'review'
         assert client.get(url+'/result',headers=headers(receipt['key'])).status_code == 409

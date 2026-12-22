@@ -35,6 +35,8 @@ class WorkerTests(unittest.TestCase):
     def approve(self):
         self.move(1, 'Quoted', cents=2900, terms='Proof pair').raise_for_status()
         self.move(2, 'Approved').raise_for_status()
+        for action in ('/checkout','/verify'):
+            self.c.post(self.url+action,headers=self.customer,json={}).raise_for_status()
 
     def enqueue(self):
         self.approve()

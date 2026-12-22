@@ -12,6 +12,12 @@ Turn one static GLB into a sequence of equally spaced product photographs. Rende
 
 The preview uses 12 compressed website images at 3 fps to show individual angles. The 96-view preset targets 24 fps over four seconds.
 
+## Test checkout · v0.9
+
+Simulate checkout after quote approval, download a test invoice and queue a trusted model for rendering. Stripe test and PayPal sandbox adapters are optional. The default simulator works without payment accounts. Provider tests use mocked responses. No real funds are collected.
+
+[Checkout guide](PAYMENTS.md) · [Verification tests](tests/test_payments.py)
+
 ## Private render queue · v0.8
 
 Queue an approved single-model order, render it with a separate Blender worker and inspect a private ZIP before releasing it to the customer. Use trusted demo models only. The worker runs locally or on a private Docker host.

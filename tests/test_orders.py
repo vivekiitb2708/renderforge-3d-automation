@@ -81,6 +81,8 @@ class Orders(unittest.TestCase):
         self.assertEqual(self.change('Changes requested',3,self.key).status_code,200)
         self.assertEqual(self.change('Quoted',4,cents=1250,terms='Final terms').status_code,200)
         self.assertEqual(self.change('Approved',5,self.key).status_code,200)
+        for action in ('/checkout','/verify'):
+            self.c.post(self.url+action,headers=headers(self.key),json={}).raise_for_status()
         for n,stage in enumerate(['Rendering','Ready','Delivered'],6):
             self.assertEqual(self.change(stage,n).status_code,200)
         with TestClient(create_app(self.root,'replacement-admin-key-test')) as restarted:

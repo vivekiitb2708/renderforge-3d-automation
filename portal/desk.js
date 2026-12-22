@@ -63,7 +63,7 @@ async function api(path,key='',method='GET',body=null){
     const error=await response.json().catch(()=>({}));
     throw Error(typeof error.detail==='string'?error.detail:'Check the form and file size. Request failed ('+response.status+').');
   }
-  return (path.endsWith('/model')||path.endsWith('/result'))?response.blob():response.json();
+  return (path.endsWith('/invoice')||path.endsWith('/model')||path.endsWith('/result'))?response.blob():response.json();
 }
 function price(cents){return '$'+(cents/100).toFixed(2)+' USD'}
 function card(row){
@@ -74,6 +74,10 @@ function card(row){
   if(row.cents){
     add(article,'strong',price(row.cents));
     add(article,'p',row.terms);
+  }
+  if(row.billing){
+    const state=row.billing.paid?'verified':row.billing.started?'pending':'awaiting checkout';
+    add(article,'p',row.billing.provider.toUpperCase()+' · Test payment '+state);
   }
   return article;
 }
@@ -93,6 +97,33 @@ async function track(){
       });
     }
     add(article,'p','To explain a change, contact the operator separately with your order ID.');
+  }
+  if(row.billing?.paid){
+    button(article,'Download test invoice',async()=>{
+      download(await api('orders/'+id+'/invoice',key),'test-invoice-'+id+'.txt');
+    });
+  }else if(row.status==='Approved' && row.billing){
+    const demo=row.billing.provider==='demo';
+    add(article,'p',demo?'Local simulation. No money moves.':'Test credentials only. Open sandbox checkout in a new tab, then return here to verify.');
+    if(!row.billing.started || !demo){
+      button(article,demo?'Start demo checkout':'Get sandbox link',async()=>{
+        const data=await api('orders/'+id+'/checkout',key,'POST',{});
+        if(demo){await track();return}
+        const link=add(article,'a','Open '+row.billing.provider+' sandbox ↗');
+        link.href=data.url;
+        link.target='_blank';
+        link.rel='noopener noreferrer';
+        if(!row.billing.started){
+          add(article,'p','After checkout choose Check status, then Verify sandbox payment.');
+        }
+      });
+    }
+    if(row.billing.started){
+      button(article,demo?'Simulate payment':'Verify sandbox payment',async()=>{
+        await api('orders/'+id+'/verify',key,'POST',{});
+        await track();
+      });
+    }
   }
   if(row.download)button(article,'Download delivery ZIP',async()=>{
     download(await api('orders/'+id+'/result',key),id+'.zip');
@@ -145,6 +176,11 @@ async function dashboard(){
       add(form,'button',row.status==='Received'?'Publish quote':'Revise quote').className='primary';
       bind(form,()=>update('Quoted',{cents:Math.round(Number(amount.value)*100),terms:terms.value}),true);
       button(a,'Close request',()=>confirm('Close this unapproved request?')&&update('Closed'));
+    }
+    if(row.status==='Approved'&&!row.billing?.paid){
+      add(a,'p','Waiting for verified test payment before rendering.');
+      $('queue').append(a);
+      continue;
     }
     if(['Approved','Review','Failed','Paused'].includes(row.status)&&row.products===1&&row.finishes===1){
       button(a,row.status==='Approved'?'Queue render':'Queue again',()=>{

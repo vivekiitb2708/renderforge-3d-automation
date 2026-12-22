@@ -38,6 +38,11 @@ def check(browser, url):
     client.once('dialog',lambda dialog: dialog.accept())
     client.get_by_text('Approve quote').click()
     expect(client.locator('#detail h3').first).to_have_text('Approved')
+    client.get_by_text('Start demo checkout').click()
+    client.get_by_text('Simulate payment').click()
+    with client.expect_download() as invoice:
+        client.get_by_text('Download test invoice').click()
+    assert 'USD 79.50' in invoice.value.path().read_text()
     operator.get_by_text('Load orders').click()
     for stage in ('Rendering','Ready','Delivered'):
         operator.get_by_text('Mark '+stage).click()

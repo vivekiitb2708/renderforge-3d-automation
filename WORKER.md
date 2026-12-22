@@ -38,7 +38,7 @@ Use `docker compose logs --tail 50 worker` for troubleshooting. Wait until no jo
 ## Run an order
 
 1. Generate a [sample ring](PORTAL.md) and use one product and one finish in the [desk](http://127.0.0.1:8765/desk/). Save the customer receipt.
-2. Publish the quote as operator and approve it from the customer tab.
+2. Publish the quote as operator and approve it from the customer tab. Complete the [test checkout](PAYMENTS.md) before queueing.
 3. Reload the operator dashboard and use **Queue render** after checking the source. The separate **Mark Rendering** action is manual status tracking. Multiple products or finishes require the manual workflow because the desk accepts one representative model.
 4. Reload orders to see **Processing**, then **Review**. Download the review ZIP. Check all images, especially if the visual audit flags any. The audit is advisory and reports the number of flagged frames.
 5. Choose **Approve render** and then **Mark Delivered** to release the ZIP. The customer uses **Check status** and **Download delivery ZIP** with their private receipt. No email or payment is sent.
