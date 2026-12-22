@@ -116,7 +116,7 @@ with sync_playwright() as playwright, TemporaryDirectory() as temp:
     page.set_input_files('#files', [
         dict(name=f'{n}.json', mimeType='application/json', buffer=json.dumps(row).encode())
         for n,row in enumerate(items)])
-    page.wait_for_function("document.querySelector('#total').textContent==='3'")
+    page.locator("#total", has_text="3").wait_for()
     assert '2 duplicates · 1 invalid · 1 conflicting' in page.inner_text('#status')
     assert page.locator('#notes b').count() == 0
     page.select_option('#group', label='Independent')
