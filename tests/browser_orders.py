@@ -12,9 +12,18 @@ from tests.test_orders import ADMIN, model
 
 
 def check(browser, url):
+    operator = browser.new_page()
+    operator.goto(url+'/desk/')
+    operator.click('[data-tab=admin]')
+    operator.fill('#operator',ADMIN)
+    operator.get_by_text('Load orders').click()
+    operator.click('#issue')
+    expect(operator.locator('#private')).to_be_visible()
+    invite = operator.locator('#private').input_value()
     client = browser.new_page(viewport={'width':390, 'height':850})
     client.goto(url)
     client.get_by_text('Order desk',exact=True).click()
+    client.fill('#invite',invite)
     client.locator('input[name=email]').fill('customer@example.org')
     client.locator('input[type=file]').set_input_files(
         dict(name='sample.glb',mimeType='model/gltf-binary',buffer=model()))
@@ -24,10 +33,6 @@ def check(browser, url):
     with client.expect_download() as receipt:
         client.click('#receipt')
     assert client.locator('#key').input_value() in receipt.value.path().read_text()
-    operator = browser.new_page()
-    operator.goto(url+'/desk/')
-    operator.click('[data-tab=admin]')
-    operator.fill('#operator',ADMIN)
     operator.get_by_text('Load orders').click()
     operator.locator('#queue input').fill('79.50')
     operator.locator('#queue textarea').fill('Twelve stills in five days, one revision')

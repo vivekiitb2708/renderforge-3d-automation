@@ -10,6 +10,7 @@ import re
 import secrets
 import sqlite3
 import struct
+import time
 from typing import Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -93,6 +94,8 @@ def create_app(storage, admin_key, checkout=None):
 
     with connect() as db:
         db.executescript("""
+        CREATE TABLE IF NOT EXISTS invites (
+            digest TEXT PRIMARY KEY, expires INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS orders (
             id TEXT PRIMARY KEY, secret TEXT, email TEXT, package TEXT,
             products INTEGER, finishes INTEGER, notes TEXT, model BLOB,
@@ -118,6 +121,14 @@ def create_app(storage, admin_key, checkout=None):
                 return Response('Missing length or request too large', status_code=413)
             if request.headers.get('x-renderforge') != 'desk':
                 return Response(status_code=403)
+        if request.method == 'POST' and request.url.path.rstrip('/') == '/api/orders':
+            request.state.invitation = invitation_digest(request)
+            with connect() as db:
+                ok = db.execute('SELECT 1 FROM invites WHERE digest=? AND expires>?',
+                                (request.state.invitation, int(time.time()))).fetchone()
+            if not ok:
+                return Response('{"detail":"A valid unused invitation is required."}',
+                                status_code=401, media_type='application/json')
         response = await call_next(request)
         response.headers['X-Content-Type-Options'] = 'nosniff'
         response.headers['Referrer-Policy'] = 'no-referrer'
@@ -134,6 +145,33 @@ def create_app(storage, admin_key, checkout=None):
         actual = hashlib.sha256(token).hexdigest().encode() if digest else token
         if not header.startswith('Bearer ') or not secrets.compare_digest(actual, expected):
             raise HTTPException(401, 'Check your access key')
+
+    def invitation_digest(request):
+        header = request.headers.get('authorization','')
+        token = header[7:] if header.startswith('Bearer ') else ''
+        return hashlib.sha256(token.encode()).hexdigest()
+
+    @app.post('/api/admin/invitations', status_code=201)
+    def issue(request: Request):
+        auth(request)
+        token = secrets.token_urlsafe(32)
+        ts = int(time.time())
+        with connect() as db:
+            db.execute('DELETE FROM invites WHERE expires<=?', (ts,))
+            db.execute('INSERT INTO invites VALUES (?,?)',
+                       (hashlib.sha256(token.encode()).hexdigest(), ts+86400))
+        return dict(invitation=token, expires=ts+86400)
+
+    @app.post('/api/admin/{oid}/rotate')
+    def rotate(oid: str, request: Request):
+        auth(request)
+        replacement = secrets.token_urlsafe(32)
+        with connect() as db:
+            changed = db.execute('UPDATE orders SET secret=? WHERE id=?',
+                                 (hashlib.sha256(replacement.encode()).hexdigest(), oid))
+            if not changed.rowcount:
+                raise HTTPException(404, 'Order not found')
+        return dict(id=oid, key=replacement)
 
     def event(db, oid):
         db.execute('INSERT INTO events SELECT id,revision,status,cents,terms,updated '
@@ -206,7 +244,7 @@ def create_app(storage, admin_key, checkout=None):
                         headers={'Content-Disposition':f'attachment; filename="test-{oid}.txt"'})
 
     @app.post('/api/orders', status_code=201)
-    def submit(email: str = Form(max_length=200), package: Literal['Proof pair','Catalogue','Product spin'] = Form(),
+    def submit(request: Request, email: str = Form(max_length=200), package: Literal['Proof pair','Catalogue','Product spin'] = Form(),
                products: int = Form(ge=1, le=100), finishes: int = Form(ge=1, le=20),
                notes: str = Form('', max_length=600), model: UploadFile = File()):
         if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email):
@@ -217,6 +255,10 @@ def create_app(storage, admin_key, checkout=None):
         validate_glb(data)
         oid, token = secrets.token_hex(8), secrets.token_urlsafe(32)
         with connect() as db:
+            used = db.execute('DELETE FROM invites WHERE digest=? AND expires>?',
+                              (invitation_digest(request), int(time.time())))
+            if used.rowcount != 1:
+                raise HTTPException(401, 'Invitation unavailable')
             db.execute("INSERT INTO orders VALUES(?,?,?,?,?,?,?,?,'Received',NULL,'',1,?)",
                        (oid, hashlib.sha256(token.encode()).hexdigest(), email, package,
                         products, finishes, notes, data, now()))

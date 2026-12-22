@@ -2,7 +2,18 @@
 const $=id=>document.getElementById(id);
 const message=text=>{$('message').textContent=text};
 let session=0;
+function hideKeys(){
+  $('privateBox').hidden=true;
+  $('private').value='';
+  $('issue').hidden=true;
+}
+function showKey(text){
+  $('private').value=text;
+  $('privateBox').hidden=false;
+  $('private').select();
+}
 function clearAdmin(){
+  hideKeys();
   $('operator').value='';
   $('queue').replaceChildren();
   $('summary').textContent='';
@@ -138,7 +149,7 @@ async function track(){
 bind($('request'),async()=>{
   const data=new FormData($('request'));
   if(data.get('model').size>25*1024*1024)throw Error('Choose a GLB up to 25 MiB.');
-  const receipt=await api('orders','','POST',data);
+  const receipt=await api('orders',$('invite').value.trim(),'POST',data);
   $('request').reset();
   tab('track');
   $('oid').value=receipt.id;
@@ -151,16 +162,34 @@ bind($('lookup'),track,true);
 $('lookup').oninput=()=>{$('detail').replaceChildren();$('receipt').hidden=true};
 $('receipt').onclick=()=>download(new Blob(['RenderForge private receipt\nOrder ID — '+$('oid').value+
   '\nTracking key — '+$('key').value+'\nKeep private. Enter both in Track order.'],{type:'text/plain'}),'receipt-'+$('oid').value+'.txt');
+bind($('issue'),async()=>{
+  const active=session,key=$('operator').value;
+  const ticket=await api('admin/invitations',key,'POST',{});
+  if(active===session&&key===$('operator').value){
+    showKey(ticket.invitation);
+    message('One submission within 24 hours. Share privately.');
+  }
+});
 async function dashboard(){
+  hideKeys();
   const active=session,key=$('operator').value;
   $('queue').replaceChildren();
   $('summary').textContent='';
   const rows=await api('admin',key);
   if(active!==session||key!==$('operator').value)return;
+  $('issue').hidden=false;
   $('summary').textContent=rows.length+' orders · '+rows.filter(r=>['Received','Changes requested'].includes(r.status)).length+' awaiting a quote';
   for(const row of rows){
     const a=card(row);
     add(a,'p',row.email+'\n'+row.notes);
+    button(a,'Replace tracking key',async()=>{
+      if(!confirm('Immediately invalidate the existing receipt for '+row.id+'?'))return;
+      const result=await api('admin/'+row.id+'/rotate',key,'POST',{});
+      if(active===session&&key===$('operator').value){
+        showKey(result.key);
+        message('New tracking key for '+result.id+'. Give it only to the verified customer.');
+      }
+    });
     button(a,'Download GLB',async()=>download(await api('admin/'+row.id+'/model',key),row.id+'.glb'));
     async function update(status,extra={}){
       await api('orders/'+row.id,key,'PATCH',{revision:row.revision,status,...extra});
@@ -204,5 +233,5 @@ async function dashboard(){
   }
 }
 bind($('login'),dashboard,true);
-$('operator').oninput=()=>{$('queue').replaceChildren();$('summary').textContent=''};
+$('operator').oninput=()=>{hideKeys();$('queue').replaceChildren();$('summary').textContent=''};
 $('lock').onclick=()=>{session++;clearAdmin();message('Dashboard locked.')};

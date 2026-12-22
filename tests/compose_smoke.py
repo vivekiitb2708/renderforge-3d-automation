@@ -12,7 +12,9 @@ import httpx
 def run(path):
     with httpx.Client(base_url='http://127.0.0.1:8765/api/', timeout=30, trust_env=False,
                       headers={'X-RenderForge':'desk'}) as client:
-        ticket = client.post('orders', data=dict(email='ci@example.org', package='Proof pair',
+        operator = {'Authorization':'Bearer '+os.environ['RENDERFORGE_ADMIN_KEY']}
+        invite = client.post('admin/invitations', headers=operator, json={}).raise_for_status().json()
+        ticket = client.post('orders', headers={'Authorization':'Bearer '+invite['invitation']}, data=dict(email='ci@example.org', package='Proof pair',
                              products=1, finishes=1), files={'model':('ring.glb',path.read_bytes())}
                              ).raise_for_status().json()
         order = 'orders/'+ticket['id']

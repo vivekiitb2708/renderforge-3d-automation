@@ -32,6 +32,11 @@ def headers(key):
     return dict(HEAD, Authorization='Bearer '+key)
 
 
+def invitation(client):
+    result = client.post('/api/admin/invitations',headers=headers(ADMIN),json={}).raise_for_status()
+    return headers(result.json()['invitation'])
+
+
 class Orders(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()
@@ -46,7 +51,7 @@ class Orders(unittest.TestCase):
         self.key = r.json()['key']
 
     def submit(self, data=None, name='triangle.glb', head=HEAD):
-        return self.c.post('/api/orders',headers=head,
+        return self.c.post('/api/orders',headers=invitation(self.c) if head is HEAD else head,
             data=dict(email='studio@example.org', package='Catalogue',products=1,finishes=1),
             files={'model':(name, model() if data is None else data)})
 

@@ -51,3 +51,4 @@ footer{border-top:1px solid var(--line);flex-wrap:wrap}
 header{flex-wrap:wrap;gap:12px}nav{gap:18px}.actions{font-size:14px;margin-top:20px}
 figure{max-width:570px}.plans h3{margin-top:0}
 }
+@media(max-width:480px){nav{flex-wrap:wrap;gap:12px}}

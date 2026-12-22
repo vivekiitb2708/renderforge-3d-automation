@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RenderForge · Pilot review</title>
+<link rel="stylesheet" href="services.css">
+<script src="pilot.js" defer></script>
+</head>
+<body>
+<header class="wrap"><a class="brand" href="index.html"><i>///</i> RenderForge</a><nav><a href="#review">Give feedback ↓</a></nav></header>
+<main>
+<section class="wrap block">
+<small>01 &nbsp; / &nbsp; TWO-MINUTE WALKTHROUGH</small>
+<h2>From a 3D model to delivery</h2>
+<video controls playsinline preload="metadata" width="960" height="540" style="width:100%;height:auto;background:#171818;border-radius:14px" src="demo.mp4" aria-label="Silent walkthrough with on-screen instructions"></video>
+<p><a download href="demo.mp4">Download MP4 ↓</a> &nbsp; · &nbsp; Silent with on-screen text</p>
+<details><summary>Read the walkthrough</summary>
+<p>Choose a view of the RF 01 camera and compare finishes. Twelve views are spaced by 30 degrees. Three catalogue products with two finishes each need 72 stills.</p>
+<p>In the separate local desk, use an invitation to submit one trusted GLB. Review the quote, use the payment simulator and download a test invoice. The operator queues a single approved model and checks the render for quality issues. After release, the customer can download the ZIP. A four-second spin at 24 fps requires 96 views.</p></details>
+</section>
+<section class="wrap block pair" id="review">
+<div><small>02 &nbsp; / &nbsp; REVIEW A SAMPLE PROJECT</small>
+<h2>Would you use these renders?</h2>
+<p>Imagine you need a catalogue for three products, each in two finishes. Try these tasks using the samples. No product files or payment details are needed.</p>
+<ol>
+<li><a href="jewellery.html" target="_blank" rel="noopener">Compare two angles</a> and decide which finish you prefer.</li>
+<li><a href="index.html#estimate" target="_blank" rel="noopener">Estimate the catalogue</a> for three ready models with two finishes each. Download the brief.</li>
+<li><a href="review.html" target="_blank" rel="noopener">Filter the review report</a> and identify one frame you would reject.</li>
+</ol>
+<p class="fine">This form runs in your browser. Save the file and share it privately with the person who invited you if you wish. Leave out names and confidential details.</p>
+</div>
+<form id="feedback">
+<label>What best describes your work?<select name="role" required><option value="">Choose a role</option><option>Retail or e-commerce</option><option>Jewellery</option><option>Design or 3D production</option><option>Other</option></select></label>
+<label>What total did the planner show in USD?<input name="estimate" type="number" min="0" max="1000000" placeholder="Leave blank if blocked"></label>
+<label>Which steps did you complete?<select name="stage" required><option value="">Choose an outcome</option><option>All three tasks</option><option>Stopped at the gallery</option><option>Stopped at the estimate</option><option>Stopped at quality review</option><option>Watched the video only</option></select></label>
+<label>Would you request a paid trial?<select required name="intent"><option value="">Choose a response</option><option>Yes</option><option>Maybe</option><option>No</option></select></label>
+<label>Which image would you change, and why?<textarea rows="3" maxlength="600" name="image"></textarea></label>
+<label>What was unclear or missing?<textarea rows="3" maxlength="600" name="friction"></textarea></label>
+<button class="primary">Save feedback ↓</button>
+<p role="status" id="output"></p>
+</form>
+</section>
+</main></body></html>

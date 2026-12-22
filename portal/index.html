@@ -17,6 +17,7 @@
 <p>Attach one representative, self-contained GLB up to 25 MiB. Count every product and finish in the requested scope. Arrange any other model transfers separately.</p>
 <p>Only submit models you have permission to share. The local operator can read the brief, email and model. This computer retains them for review. No payment is taken.</p></div>
 <form id="request">
+<label>Single-use invitation<input type="password" id="invite" required autocomplete="off" placeholder="From the operator · valid for 24 hours"></label>
 <label>Contact email<input type="email" name="email" required maxlength="200"></label>
 <label>Service<select name="package"><option>Proof pair</option><option>Catalogue</option><option>Product spin</option></select></label>
 <div class="pair counts">
@@ -41,6 +42,8 @@
 <h2>Operator dashboard</h2>
 <form id="login"><label>Operator key<input type="password" autocomplete="off" id="operator" required></label>
 <button class="primary">Load orders</button> <button type="button" id="lock">Lock</button></form>
+<button id="issue" type="button" hidden>Create invitation</button>
+<label id="privateBox" hidden>Private access details · copy now<textarea readonly id="private" rows="3"></textarea></label>
 <p id="summary"></p><div class="pair" id="queue"></div>
 </section>
 </main></body></html>

@@ -7,7 +7,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from orders import create_app
-from tests.test_orders import ADMIN, HEAD, headers, model
+from tests.test_orders import ADMIN, invitation, headers, model
 from worker import claim, finish, work_once
 
 
@@ -21,7 +21,7 @@ class WorkerTests(unittest.TestCase):
         self.submit()
 
     def submit(self, products=1):
-        self.receipt = self.c.post('/api/orders', headers=HEAD,
+        self.receipt = self.c.post('/api/orders', headers=invitation(self.c),
             data=dict(email='test@example.org', package='Proof pair', products=products, finishes=1),
             files={'model': ('demo.glb', model())}).raise_for_status().json()
         self.url = '/api/orders/'+self.receipt['id']

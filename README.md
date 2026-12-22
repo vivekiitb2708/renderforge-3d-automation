@@ -12,6 +12,14 @@ Turn one static GLB into a sequence of equally spaced product photographs. Rende
 
 The preview uses 12 compressed website images at 3 fps to show individual angles. The 96-view preset targets 24 fps over four seconds.
 
+## 1.0 release candidate · invitation-only pilot
+
+[Watch the two-minute walkthrough](https://raw.githubusercontent.com/vivekiitb2708/renderforge-3d-automation/main/docs/demo.mp4) · [Architecture and API](ARCHITECTURE.md) · [Pilot protocol](PILOT.md)
+
+Open docs/pilot.html locally to run a sample review and download feedback. Responses stay in the browser until the reviewer chooses to share the file. No customer results have been collected. Use only trusted demo models and test billing. This build is for private evaluation.
+
+Before submitting a model, load the operator dashboard and create a single-use invitation. The updated [order desk instructions](PORTAL.md) cover expiry and replacement receipts.
+
 ## Test checkout · v0.9
 
 Simulate checkout after quote approval, download a test invoice and queue a trusted model for rendering. Stripe test and PayPal sandbox adapters are optional. The default simulator works without payment accounts. Provider tests use mocked responses. No real funds are collected.

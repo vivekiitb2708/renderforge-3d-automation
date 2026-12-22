@@ -6,14 +6,14 @@ from zipfile import ZipFile
 import sys
 
 from fastapi.testclient import TestClient
-from tests.test_orders import ADMIN, HEAD, headers
+from tests.test_orders import ADMIN, invitation, headers
 from orders import create_app
 from worker import work_once
 
 
 def smoke(model):
     with TemporaryDirectory() as temp, TestClient(create_app(temp, ADMIN)) as client:
-        receipt = client.post('/api/orders', headers=HEAD,
+        receipt = client.post('/api/orders', headers=invitation(client),
                               data=dict(email='proof@example.org', package='Proof pair',
                                         products=1, finishes=1),
                               files={'model': ('ring.glb',model.read_bytes())}).raise_for_status().json()

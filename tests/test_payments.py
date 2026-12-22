@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from orders import create_app
 from payments import Checkout
-from tests.test_orders import ADMIN, HEAD, headers, model
+from tests.test_orders import ADMIN, invitation, headers, model
 
 
 class BillingTests(unittest.TestCase):
@@ -20,7 +20,7 @@ class BillingTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.client = TestClient(create_app(temp.name, ADMIN, Checkout()))
         self.addCleanup(self.client.close)
-        result = self.client.post('/api/orders', headers=HEAD,
+        result = self.client.post('/api/orders', headers=invitation(self.client),
             data=dict(email='demo@example.org', package='Proof pair', products=1, finishes=1),
             files={'model':('ring.glb',model())}).raise_for_status().json()
         self.path = '/api/orders/'+result['id']

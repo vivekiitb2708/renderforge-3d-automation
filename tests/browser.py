@@ -96,4 +96,11 @@ with sync_playwright() as playwright, TemporaryDirectory() as temp:
     for name in ['Solitaire', 'Trilogy']:
         page.get_by_label('Include '+name).uncheck()
     assert page.locator('#saveDesign').is_disabled()
+    page.goto(Path('docs/pilot.html').resolve().as_uri())
+    assert page.evaluate('document.body.scrollWidth <= innerWidth')
+    page.select_option('[name=role]',label='Jewellery')
+    page.fill('[name=estimate]','474')
+    page.select_option('[name=stage]',label='All three tasks')
+    page.select_option('[name=intent]',label='Maybe')
+    assert json.loads(save('#feedback button'))['estimate'] == 474
     browser.close()
