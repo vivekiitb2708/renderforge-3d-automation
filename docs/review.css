@@ -1,0 +1,33 @@
+*{box-sizing:border-box}
+body{margin:0 auto;width:min(1120px,91%);background:#f7f5ef;color:#182c26;font:16px/1.5 Arial,sans-serif}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:22px 0;border-bottom:1px solid #cdcfc6;margin-bottom:44px}
+header b{font-size:22px;letter-spacing:-1px}
+i,small{color:#994127}
+small{font:600 12px monospace;text-transform:uppercase;letter-spacing:.1em}
+h1,h2{font:normal clamp(46px,6vw,80px)/1 Georgia,serif;letter-spacing:-.045em;margin:14px 0 18px}
+h2{font-size:32px}
+p{color:#505e57;max-width:70ch}
+a{color:inherit;text-underline-offset:4px}
+button,.button,select{font:inherit;background:none;color:inherit;padding:10px 16px;border:1px solid #a4aaa1;cursor:pointer;border-radius:5px;text-decoration:none}
+button:enabled:hover,.button:hover{background:#d6e7de;color:#18392e}
+.primary{background:#174837;color:white;border-color:#174837}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #da712e;outline-offset:3px}
+main{padding-bottom:60px}
+.proof{display:grid;grid-template-columns:1.06fr 1fr;gap:6%;align-items:center}
+.proof>*{min-width:0}
+#ring{width:100%;display:block;aspect-ratio:1;background:#14202b;cursor:grab;touch-action:pan-y;border-radius:8px}
+#ring:active{cursor:grabbing}
+#angle{width:100%;accent-color:#174837;margin:16px 0}
+#picks,.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:20px 0}
+#picks>*{border:1px dashed #b1b6ac;display:grid;place-items:center;aspect-ratio:1;border-radius:6px;color:#505e57}
+#picks button{padding:0;position:relative;overflow:hidden;border:0}
+#picks canvas{width:100%}
+#picks span{position:absolute;bottom:0;width:100%;background:#0b1a19d9;color:white;font-size:14px}
+.metrics div,article{background:white;border:1px solid #dadbd4;padding:18px;border-radius:6px;overflow-wrap:anywhere}
+.metrics b{display:block;font:40px Georgia,serif}
+article{margin:10px 0;white-space:pre-wrap}
+#files{max-width:100%}
+#status{min-height:24px;color:#873b28}
+@media(max-width:760px){header{margin-bottom:22px}.proof{grid-template-columns:1fr;gap:28px}.metrics{grid-template-columns:1fr 1fr}.row{gap:8px}button,.button,select{padding:10px 12px}}

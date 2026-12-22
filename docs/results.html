@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; form-action 'none'">
+<title>Pilot results · RenderForge</title>
+<link rel="stylesheet" href="review.css">
+<script defer src="results.js"></script>
+<header><b><i>///</i> RenderForge</b><a href="pilot.html">Open pilot form ↗</a></header>
+<main>
+<small>Study desk / Local session</small>
+<h1>Pilot results</h1>
+<p>Import consented feedback JSON files. They stay in this tab until you clear the session or reload. Confirm each reviewer’s independence separately. Trial interest measures a stated preference. It does not count orders or revenue.</p>
+<div class="row">
+<label class="button">Add feedback <input type="file" accept=".json" multiple id="files"></label>
+<button id="reset">Clear session</button>
+</div>
+<p role="status" id="status"></p>
+<p id="progress"></p>
+<div class="row">
+<label>Show <select id="group"><option>All responses</option><option>Independent</option><option>Friend or family</option><option>Internal</option><option>Unspecified</option></select></label>
+<button id="export" class="primary" disabled>Save counts ↓</button>
+</div>
+<div class="metrics">
+<div><b id="total">0</b>Responses</div>
+<div><b id="complete">0</b>All tasks done</div>
+<div><b id="correct">0</b>Correct estimate</div>
+<div><b id="yes">0</b>Open to paid trial</div>
+</div>
+<p id="details"></p>
+<h2>Reviewer notes</h2>
+<div id="notes"></div>
+</main></html>

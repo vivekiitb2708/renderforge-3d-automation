@@ -103,4 +103,50 @@ with sync_playwright() as playwright, TemporaryDirectory() as temp:
     page.select_option('[name=stage]',label='All three tasks')
     page.select_option('[name=intent]',label='Maybe')
     assert json.loads(save('#feedback button'))['estimate'] == 474
+    page.select_option('[name=relationship]', label='Independent')
+    page.fill('[name=friction]', '<b>private</b>')
+    feedback = json.loads(save('#feedback button'))
+    legacy = {k:v for k,v in feedback.items() if k not in ('relationship','responseId')}
+    legacy['study'] = 'renderforge-rc1'
+    page.goto(Path('docs/results.html').resolve().as_uri())
+    page.wait_for_selector('#notes', state='attached')
+    assert page.locator('#export').is_disabled()
+    items = [feedback, feedback, dict(feedback, intent='Yes'), legacy, legacy,
+             dict(legacy, estimate='474'), dict(feedback, responseId='a'*32)]
+    page.set_input_files('#files', [
+        dict(name=f'{n}.json', mimeType='application/json', buffer=json.dumps(row).encode())
+        for n,row in enumerate(items)])
+    page.wait_for_function("document.querySelector('#total').textContent==='3'")
+    assert '2 duplicates · 1 invalid · 1 conflicting' in page.inner_text('#status')
+    assert page.locator('#notes b').count() == 0
+    page.select_option('#group', label='Independent')
+    counts = save('#export')
+    assert 'private' not in counts and 'responseId' not in counts
+    report = json.loads(counts)
+    assert report['responses'] == report['correctEstimate'] == 2
+    assert report['paidTrialInterest'] == {'Yes':0,'Maybe':2,'No':0}
+    for width in (1360, 390):
+        page.set_viewport_size(dict(width=width,height=920))
+        assert page.evaluate('document.body.scrollWidth <= innerWidth')
+    page.click('#reset')
+    assert page.inner_text('#total') == '0'
+    page.goto(Path('docs/spin.html').resolve().as_uri())
+    page.wait_for_function("!document.querySelector('#angle').disabled")
+    for width in (1360, 390):
+        page.set_viewport_size(dict(width=width,height=920))
+        assert page.evaluate('document.body.scrollWidth <= innerWidth')
+    for i in range(4):
+        page.click('#pick')
+        assert page.locator('#pick').is_disabled()
+        page.locator('#angle').press('ArrowRight')
+    assert page.inner_text('#degrees') == '0°'
+    assert page.locator('#pick').is_disabled()
+    page.get_by_role('button', name='Remove 330°').click()
+    assert page.inner_text('#count') == '3 / 4'
+    with page.expect_download() as png:
+        page.click('#sheet')
+    assert png.value.path().read_bytes()[:8] == b'\x89PNG\r\n\x1a\n'
+    page.click('#play')
+    page.wait_for_function("document.querySelector('#degrees').textContent!=='330°'")
+    page.click('#play')
     browser.close()

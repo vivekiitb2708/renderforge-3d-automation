@@ -32,3 +32,11 @@ ffprobe -v error -show_entries stream=duration,width,height,nb_frames docs/demo.
 | Pilot | Consented results from independent participants and a documented fix for each blocking issue |
 
 The current worker has access to the shared database. Do not render unknown customer files on it. Invitations control submission, not the contents of models. The static site has no credential access and never processes orders.
+
+## Review feedback locally
+
+Open docs/results.html in the same downloaded project. Select one or more feedback files, filter by relationship and save a counts-only JSON summary. Comments appear on screen and are excluded from the export. Counts for small groups may still identify individuals. Clear the session after review and protect any downloaded originals. This page has no upload endpoint or persistent storage.
+
+- Reload the feedback form between reviewers. RC2 assigns one random ID per page load. A second export from that page with changed answers is flagged as a conflicting revision. The first import is kept. Clear the session and import only the desired revisions to replace it.
+- RC1 feedback has no ID or relationship. Identical answers collapse into a single entry and are labelled Unspecified. Separate people can give identical answers. Check your interview log before interpreting these counts.
+- The Independent filter uses self-reports. Verify participants against your interview log. A correct estimate and self-reported completion are measured separately. Each file is limited to 32 KiB.

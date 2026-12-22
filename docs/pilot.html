@@ -31,12 +31,14 @@
 <p class="fine">This form runs in your browser. Save the file and share it privately with the person who invited you if you wish. Leave out names and confidential details.</p>
 </div>
 <form id="feedback">
+<label>How are you connected to this project?<select name="relationship"><option>Unspecified</option><option>Independent</option><option>Friend or family</option><option>Internal</option></select></label>
 <label>What best describes your work?<select name="role" required><option value="">Choose a role</option><option>Retail or e-commerce</option><option>Jewellery</option><option>Design or 3D production</option><option>Other</option></select></label>
 <label>What total did the planner show in USD?<input name="estimate" type="number" min="0" max="1000000" placeholder="Leave blank if blocked"></label>
 <label>Which steps did you complete?<select name="stage" required><option value="">Choose an outcome</option><option>All three tasks</option><option>Stopped at the gallery</option><option>Stopped at the estimate</option><option>Stopped at quality review</option><option>Watched the video only</option></select></label>
 <label>Would you request a paid trial?<select required name="intent"><option value="">Choose a response</option><option>Yes</option><option>Maybe</option><option>No</option></select></label>
 <label>Which image would you change, and why?<textarea rows="3" maxlength="600" name="image"></textarea></label>
 <label>What was unclear or missing?<textarea rows="3" maxlength="600" name="friction"></textarea></label>
+<p>Use a fresh page for each reviewer. Repeat saves on this page share one response ID.</p>
 <button class="primary">Save feedback ↓</button>
 <p role="status" id="output"></p>
 </form>
