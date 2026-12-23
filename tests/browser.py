@@ -149,4 +149,41 @@ with sync_playwright() as playwright, TemporaryDirectory() as temp:
     page.click('#play')
     page.wait_for_function("document.querySelector('#degrees').textContent!=='330°'")
     page.click('#play')
+    page.goto(Path('docs/compare.html').resolve().as_uri())
+    page.locator('#proofMeta', has_text='Sample').wait_for()
+    assert page.locator('#decision').is_disabled()
+    assert json.loads(save('#save'))['demo']
+    for width in (1360, 390, 320):
+        page.set_viewport_size(dict(width=width, height=920))
+        assert page.evaluate('document.body.scrollWidth <= innerWidth')
+    page.set_input_files('#photoFile','docs/rings/halo0.webp')
+    page.locator('#photoMeta', has_text='Local').wait_for()
+    assert page.locator('#decision').is_disabled()
+    page.set_input_files('#proofFile','docs/finishes.webp')
+    page.locator('#proofMeta', has_text='Local').wait_for()
+    page.fill('#sku','TEST-018')
+    assert page.locator('#save').is_disabled()
+    page.locator('#proof').click()
+    page.fill('#note','<b>Adjust the reflection</b>')
+    page.click('#add')
+    assert page.locator('#list b').count() == 0
+    assert page.locator('#decision option').nth(2).is_disabled()
+    page.select_option('#decision',label='Request changes')
+    report = json.loads(save('#save'))
+    assert report['decision'] == 'Request changes' and not report['demo']
+    assert report['product'] == 'TEST-018' and report['revision'] == 1
+    assert report['images']['proof'] == dict(local=True,width=1152,height=384)
+    assert all(abs(v-.5)<.03 for v in report['notes'][0]['point'].values())
+    assert 'finishes.webp' not in str(report)
+    page.set_input_files('#proofFile',dict(name='bad.png', mimeType='image/png', buffer=b'bad'))
+    page.locator('#status',has_text='Image rejected').wait_for()
+    assert page.locator('#list li').count() == 1
+    page.set_input_files('#proofFile','docs/rings/halo1.webp')
+    page.locator('#proofMeta',has_text='512').wait_for()
+    assert page.locator('#list li').count() == 0
+    assert page.locator('#save').is_disabled()
+    page.select_option('#decision',label='Accept proof')
+    assert json.loads(save('#save'))['decision'] == 'Accept proof'
+    page.fill('#revision','2')
+    assert page.locator('#save').is_disabled()
     browser.close()

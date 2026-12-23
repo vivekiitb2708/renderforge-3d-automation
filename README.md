@@ -12,7 +12,9 @@ Turn one static GLB into a sequence of equally spaced product photographs. Rende
 
 The preview uses 12 compressed website images at 3 fps to show individual angles. The 96-view preset targets 24 fps over four seconds.
 
-## 1.0 RC2 · invitation-only pilot
+## 1.0 RC3 · invitation-only pilot
+
+Open [Proof review](docs/compare.html) in a downloaded copy to compare a real product photo with a matching render, pin changes and export a review. See the [merchant walkthrough](PILOT.md#merchant-proof-review) for a first trial.
 
 [Download the Halo spin](https://raw.githubusercontent.com/vivekiitb2708/renderforge-3d-automation/main/docs/halo.mp4) · [Rebuild the preview](JEWELLERY.md#halo-proof-studio)
 

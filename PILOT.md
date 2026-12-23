@@ -40,3 +40,15 @@ Open docs/results.html in the same downloaded project. Select one or more feedba
 - Reload the feedback form between reviewers. RC2 assigns one random ID per page load. A second export from that page with changed answers is flagged as a conflicting revision. The first import is kept. Clear the session and import only the desired revisions to replace it.
 - RC1 feedback has no ID or relationship. Identical answers collapse into a single entry and are labelled Unspecified. Separate people can give identical answers. Check your interview log before interpreting these counts.
 - The Independent filter uses self-reports. Verify participants against your interview log. A correct estimate and self-reported completion are measured separately. Each file is limited to 32 KiB.
+
+## Merchant proof review
+
+Use docs/compare.html for a moderated review. Start with a product you have permission to photograph and a render of that same design. The two supplied Halo angles demonstrate the controls only. They cannot establish product fidelity.
+
+1. Photograph the item under neutral light and match the camera angle, crop and orientation in the render. Include a separate scale or colour reference when needed.
+2. Load both images locally. Use JPEG, PNG or WebP up to 12 MiB and 32 megapixels each. Enter the product ID and revision.
+3. Ask the merchant to inspect the stone, setting, metal, shape and lighting. Click the render to locate a change, then describe the correction. A note without a pin applies to the whole image.
+4. Choose **Request changes** with outstanding notes, or **Accept proof** with none. Save before replacing an image. Changing either image clears notes and the decision. Increment the revision for a new proof.
+5. Keep each JSON beside the exact image pair. Pin coordinates run from zero to one, measured from the displayed render's top left. Reports omit image bytes and filenames. Print to PDF for a visual record that includes the images. Keep sensitive product details out of shared notes.
+
+The browser keeps no review history after reload. An exported review records an unverified visual decision. It cannot authenticate a reviewer or certify colour, dimensions, material, payment or delivery. Count merchant trials separately from demo activity. Record the number of revision rounds and time to acceptance with consent.

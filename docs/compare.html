@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; connect-src 'none'; form-action 'none'">
+<title>Proof review · RenderForge</title>
+<link rel="stylesheet" href="review.css">
+<script defer src="compare.js"></script>
+<style>
+header{margin-bottom:24px}
+h1{font-size:clamp(40px,5vw,64px)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+figure{margin:0;background:#162522;color:white;border-radius:10px;overflow:hidden}
+figcaption{padding:12px 16px}
+figcaption label{cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+figcaption input{position:absolute;clip-path:inset(50%);width:1px}
+figcaption label:focus-within{outline:2px solid orange}
+.stage{display:flex;align-items:center;justify-content:center;container-type:size;height:clamp(200px,34vw,398px);background:#101b1b}
+.frame{position:relative;width:min(100cqw,calc(100cqh * var(--ratio,1)));aspect-ratio:var(--ratio,1)}
+img{width:100%;height:100%;display:block}
+#proof{cursor:crosshair}
+.pin{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;border-radius:50%;background:#ff8b50;color:#151f1b;border:2px solid white;font-weight:bold;width:28px;height:28px;pointer-events:none}
+.meta{font:13px monospace;color:#d3dbd7;padding:10px 16px}
+#info{margin:8px 0 16px;color:#924226}
+.panel{padding:20px;background:#fff;border:1px solid #d8dbd4;border-radius:10px;margin:16px 0}
+.fields{display:flex;gap:14px;flex-wrap:wrap;align-items:end}
+.fields label{flex:1 1 150px;min-width:0}
+.fields .wide{flex:3 1 270px}
+.fields input,select{display:block;color:inherit;border:1px solid #949e96;padding:11px;border-radius:5px;width:100%;font:inherit;margin-top:4px}
+#list li{padding:8px 0;overflow-wrap:anywhere}
+#list button{padding:4px 8px;margin-left:10px;font-size:14px}
+#pending{font-weight:600}
+#summary{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:650px){.pair{gap:6px}.meta,figcaption{font-size:13px;padding:8px}.stage{height:42vw}.panel{padding:12px}.fields{gap:10px}}
+@media print{header,button,form,.help,figcaption label,#controls,#pending,#status{display:none!important}body{width:100%}.stage{height:280px}figure,.meta{color:#111}.pin{print-color-adjust:exact}li,figure{break-inside:avoid}}
+</style>
+<header><b><i>///</i> RenderForge</b><a href="index.html">Studio home ↗</a></header>
+<main>
+<div class="row"><h1>Proof review</h1><button id="reset">Reset to demo</button></div>
+<p class="help">Choose a product photo and a render taken from the same angle. Tap a detail on the render to place a pin, or leave a general note.</p>
+<div class="pair">
+<figure><figcaption class="row"><b>01 / Reference</b><label>Choose photo<input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp"></label></figcaption>
+<div class="stage"><div class="frame"><img id="photo" alt="Reference image"></div></div><div class="meta" id="photoMeta"></div></figure>
+<figure><figcaption class="row"><b>02 / Render</b><label>Choose render<input type="file" id="proofFile" accept="image/jpeg,image/png,image/webp"></label></figcaption>
+<div class="stage"><div class="frame"><img id="proof" alt="Render under review"><div id="pins"></div></div></div><div class="meta" id="proofMeta"></div></figure>
+</div>
+<p id="info"></p>
+<p class="help">JPEG, PNG or WebP up to 12 MiB each. Images stay in this tab. Replacing an image clears the decision and notes for this pair.</p>
+<section class="panel">
+<div class="row"><small>Revision notes</small><span id="pending"></span><button id="clear">Clear pin</button></div>
+<form id="entry" class="fields">
+<label>Area<select id="area"><option>Stone colour</option><option>Setting</option><option>Metal finish</option><option>Proportions</option><option>Lighting</option><option>Framing</option><option>Other</option></select></label>
+<label class="wide">Requested change<input id="note" maxlength="300" required placeholder="Describe the difference and what to change"></label>
+<button id="add">Add note</button>
+</form>
+<ol id="list"></ol>
+</section>
+<div id="controls" class="fields">
+<label>Product ID<input id="sku" maxlength="64" placeholder="e.g. RING-018"></label>
+<label>Revision<input id="revision" type="number" min="1" max="999" value="1" required></label>
+<label>Decision<select id="decision"><option>Pending</option><option>Request changes</option><option>Accept proof</option></select></label>
+<button id="save" class="primary">Save review ↓</button><button id="print">Print / PDF</button>
+</div>
+<p id="status" role="status"></p>
+<p id="summary"></p>
+<p class="help">JSON includes your notes, image dimensions and pin coordinates. Printed copies also include both images. A review records a visual decision only. Check actual colour and measurements separately.</p>
+</main></html>
